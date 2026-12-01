@@ -13,6 +13,7 @@ import {
   type QuickCommand,
 } from '@chatpad/shared';
 import * as Haptics from 'expo-haptics';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import {
   AlertCircle,
@@ -49,7 +50,6 @@ import {
   FlatList,
   Image,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -63,14 +63,19 @@ import {
   GestureDetector,
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
+import {
+  KeyboardAvoidingView,
+  KeyboardProvider,
+} from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
   Extrapolation,
   ReduceMotion,
   interpolate,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
+  withRepeat,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -83,7 +88,6 @@ import {
   InteractiveButton,
   InteractiveContactRow,
   SpinningSyncButton,
-  useAndroidKeyboardInset,
   useAppReducedMotion,
 } from './src/components/interactive-pressable';
 import { MessageCard } from './src/components/message-card';
@@ -142,6 +146,119 @@ const FILTER_TABS: readonly { id: MessageFilter; label: string }[] = [
 ] as const;
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+function ChatPadSplashLoader({
+  stepText,
+  isDark,
+  bgCanvas,
+  inkPrimary,
+  inkSecondary,
+  accentPrimary,
+  borderDefault,
+}: {
+  stepText: string;
+  isDark: boolean;
+  bgCanvas: string;
+  inkPrimary: string;
+  inkSecondary: string;
+  accentPrimary: string;
+  borderDefault: string;
+}) {
+  const pulse = useSharedValue(0.96);
+  const barProgress = useSharedValue(0);
+
+  useEffect(() => {
+    void SplashScreen.hideAsync().catch(() => undefined);
+    pulse.set(
+      withRepeat(
+        withSequence(
+          withTiming(1.02, {
+            duration: 900,
+            easing: EASE_OUT,
+            reduceMotion: ReduceMotion.Never,
+          }),
+          withTiming(0.97, {
+            duration: 900,
+            easing: EASE_OUT,
+            reduceMotion: ReduceMotion.Never,
+          }),
+        ),
+        -1,
+        true,
+      ),
+    );
+    barProgress.set(
+      withRepeat(
+        withTiming(1, {
+          duration: 1150,
+          easing: Easing.bezier(0.4, 0, 0.2, 1),
+          reduceMotion: ReduceMotion.Never,
+        }),
+        -1,
+        false,
+      ),
+    );
+  }, [barProgress, pulse]);
+
+  const logoAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.get() }],
+  }));
+
+  const barAnimStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX: interpolate(barProgress.get(), [0, 1], [-120, 180]),
+      },
+    ],
+  }));
+
+  return (
+    <SafeAreaView
+      style={[
+        styles.splashScreenRoot,
+        { backgroundColor: isDark ? '#0B172A' : bgCanvas },
+      ]}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <View style={styles.splashCenterContent}>
+        <Animated.View style={[styles.splashLogoWrap, logoAnimStyle]}>
+          <Image
+            source={require('./assets/brand-logo.png')}
+            style={styles.splashLogoImg}
+          />
+        </Animated.View>
+
+        <Text style={[styles.splashBrandTitle, { color: inkPrimary }]}>
+          ChatPad
+        </Text>
+        <Text style={[styles.splashSubtitle, { color: inkSecondary }]}>
+          Catatan Aliran Pribadi Lintas Perangkat
+        </Text>
+
+        <View
+          style={[
+            styles.splashTrack,
+            { backgroundColor: borderDefault },
+          ]}
+        >
+          <Animated.View
+            style={[
+              styles.splashTrackBar,
+              { backgroundColor: accentPrimary },
+              barAnimStyle,
+            ]}
+          />
+        </View>
+
+        <Text style={[styles.splashStepText, { color: inkSecondary }]}>
+          {stepText}
+        </Text>
+      </View>
+    </SafeAreaView>
+  );
+}
 
 function ChatPadMobileWorkspace() {
   const { palette, toggleTheme } = useChatPadTheme();
@@ -218,21 +335,23 @@ function ChatPadMobileWorkspace() {
     useState<LocalMessage | null>(null);
   const [securityModalOpen, setSecurityModalOpen] = useState(false);
   const [otaUpdateReady, setOtaUpdateReady] = useState(false);
+  const [bootStepText, setBootStepText] = useState(
+    'Memeriksa brankas keamanan...',
+  );
 
   const flatListRef = useRef<FlatList<LocalMessage> | null>(null);
   const composerInputRef = useRef<ComponentRef<typeof TextInput> | null>(null);
-  const stageContainerRef = useRef<ComponentRef<typeof View> | null>(null);
-  const appLockContainerRef = useRef<ComponentRef<typeof View> | null>(null);
 
-  const androidKeyboardInset = useAndroidKeyboardInset(
-    stageContainerRef,
-    () => {
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 60);
-    },
-  );
-  const appLockKeyboardInset = useAndroidKeyboardInset(appLockContainerRef);
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => {
+      if (screen === 'chat') {
+        setTimeout(() => {
+          flatListRef.current?.scrollToEnd({ animated: true });
+        }, 60);
+      }
+    });
+    return () => sub.remove();
+  }, [screen]);
 
   // Smooth UI-thread screen transition helper
   const navigateToScreen = useCallback(
@@ -410,6 +529,7 @@ function ChatPadMobileWorkspace() {
     });
 
     void (async () => {
+      const minSplashHold = new Promise((r) => setTimeout(r, 520));
       const sec = await refreshSecurityStatus();
       if (!mounted) return;
       if (sec.appLockEnabled && sec.hasPin) {
@@ -423,11 +543,15 @@ function ChatPadMobileWorkspace() {
       setSecurityReady(true);
 
       try {
+        setBootStepText('Memuat database SQLite lokal...');
         const quickInbox = await ensureMobileQuickInbox();
         await reloadFromSqlite();
+        setBootStepText('Menyiapkan ruang catatan...');
+        await minSplashHold;
         if (mounted) {
           setActiveContactId((prev) => prev ?? quickInbox.id);
           setInitialLoading(false);
+          void SplashScreen.hideAsync().catch(() => undefined);
         }
 
         await syncMobileWithRemote();
@@ -693,17 +817,17 @@ function ChatPadMobileWorkspace() {
   // Loading & App Lock Screens
   // ============================================================================
 
-  if (!securityReady) {
+  if (!securityReady || initialLoading) {
     return (
-      <SafeAreaView
-        style={[styles.centeredScreen, { backgroundColor: palette.bgCanvas }]}
-      >
-        <StatusBar style={palette.isDark ? 'light' : 'dark'} />
-        <ActivityIndicator color={palette.accentPrimary} />
-        <Text style={{ fontSize: 13, color: palette.inkSecondary }}>
-          Menyiapkan ChatPad...
-        </Text>
-      </SafeAreaView>
+      <ChatPadSplashLoader
+        stepText={bootStepText}
+        isDark={palette.isDark}
+        bgCanvas={palette.bgCanvas}
+        inkPrimary={palette.inkPrimary}
+        inkSecondary={palette.inkSecondary}
+        accentPrimary={palette.accentPrimary}
+        borderDefault={palette.borderDefault}
+      />
     );
   }
 
@@ -751,16 +875,11 @@ function ChatPadMobileWorkspace() {
           </InteractiveButton>
         </View>
 
-        <View ref={appLockContainerRef} style={{ flex: 1 }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={[
-              styles.centeredScreen,
-              appLockKeyboardInset > 0 && {
-                paddingBottom: appLockKeyboardInset,
-              },
-            ]}
-          >
+        <KeyboardAvoidingView
+          behavior="padding"
+          automaticOffset
+          style={styles.centeredScreen}
+        >
             <View
               style={[
                 styles.lockCard,
@@ -879,8 +998,7 @@ function ChatPadMobileWorkspace() {
                 <Text style={styles.unlockPrimaryBtnText}>Buka ChatPad</Text>
               </InteractiveButton>
             </View>
-          </KeyboardAvoidingView>
-        </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     );
   }
@@ -932,7 +1050,7 @@ function ChatPadMobileWorkspace() {
         </View>
       ) : null}
 
-      <View ref={stageContainerRef} style={styles.stageContainer}>
+      <View style={styles.stageContainer}>
         {/* LAYER 1: Contacts / Rooms Directory Pane (Always mounted underneath for 60/120fps slide) */}
         <Animated.View
           pointerEvents={screen === 'contacts' ? 'auto' : 'none'}
@@ -1202,13 +1320,9 @@ function ChatPadMobileWorkspace() {
             ]}
           >
             <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={[
-                styles.rootContainer,
-                androidKeyboardInset > 0 && {
-                  paddingBottom: androidKeyboardInset,
-                },
-              ]}
+              behavior="padding"
+              automaticOffset
+              style={styles.rootContainer}
             >
               {/* Active Room Header */}
               <View
@@ -2264,7 +2378,9 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ChatPadMobileWorkspace />
+        <KeyboardProvider>
+          <ChatPadMobileWorkspace />
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -2273,6 +2389,56 @@ export default function App() {
 const styles = StyleSheet.create({
   rootContainer: {
     flex: 1,
+  },
+  splashScreenRoot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 28,
+  },
+  splashCenterContent: {
+    alignItems: 'center',
+    gap: 12,
+    width: '100%',
+    maxWidth: 260,
+  },
+  splashLogoWrap: {
+    width: 88,
+    height: 88,
+    borderRadius: 22,
+    overflow: 'hidden',
+    marginBottom: 4,
+  },
+  splashLogoImg: {
+    width: 88,
+    height: 88,
+    borderRadius: 22,
+  },
+  splashBrandTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
+  splashSubtitle: {
+    fontSize: 12,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  splashTrack: {
+    width: 180,
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  splashTrackBar: {
+    width: 90,
+    height: 4,
+    borderRadius: 2,
+  },
+  splashStepText: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
   },
   stageContainer: {
     flex: 1,

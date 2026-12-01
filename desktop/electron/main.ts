@@ -894,6 +894,8 @@ function registerIpcHandlers(): void {
 // App Lifecycle
 // ============================================================================
 
+app.setAppUserModelId('com.chatpad.desktop');
+
 const gotSingleLock = app.requestSingleInstanceLock();
 if (!gotSingleLock) {
   app.quit();

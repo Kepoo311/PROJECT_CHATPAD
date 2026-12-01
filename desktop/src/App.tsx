@@ -135,6 +135,9 @@ export function App() {
   const [syncingManual, setSyncingManual] = useState(false);
   const [updaterStatus, setUpdaterStatus] =
     useState<DesktopUpdaterStatus | null>(null);
+  const [bootStepText, setBootStepText] = useState(
+    'Memeriksa brankas keamanan...',
+  );
 
   // Navigation & Responsive Split-Pane state
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
@@ -225,6 +228,7 @@ export function App() {
     let mounted = true;
 
     void (async () => {
+      const minSplash = new Promise((r) => window.setTimeout(r, 480));
       const status = await refreshSecurityStatus();
       if (!mounted) return;
       if (status.appLockEnabled && status.hasPin) {
@@ -233,7 +237,10 @@ export function App() {
       setSecurityLoaded(true);
 
       try {
+        setBootStepText('Memuat database IndexedDB lokal...');
         await ensureLocalQuickInbox();
+        setBootStepText('Menyiapkan ruang catatan...');
+        await minSplash;
         if (mounted) setInitialLoading(false);
         await syncWithRemote();
         if (mounted) {
@@ -542,10 +549,32 @@ export function App() {
   // ============================================================================
   // Render Full-Screen App Lock Gate if App Lock is Active
   // ============================================================================
-  if (!securityLoaded) {
+  if (!securityLoaded || initialLoading || rawContacts === undefined) {
     return (
-      <div className="h-full flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-        <p className="text-sm font-medium">Memuat keamanan ChatPad...</p>
+      <div
+        className={`${
+          theme === 'dark' ? 'dark ' : ''
+        }h-full flex flex-col items-center justify-center p-6 bg-[var(--bg-canvas)] text-[var(--ink-primary)]`}
+      >
+        <div className="flex flex-col items-center gap-3 max-w-xs text-center">
+          <img
+            src="./logo.png"
+            alt="Logo ChatPad"
+            width={76}
+            height={76}
+            className="w-19 h-19 rounded-2xl shadow-md mb-1"
+          />
+          <h1 className="text-2xl font-bold tracking-tight">ChatPad</h1>
+          <p className="text-xs text-[var(--ink-secondary)]">
+            Catatan Aliran Pribadi Lintas Perangkat
+          </p>
+          <div className="w-44 h-1 rounded-full overflow-hidden bg-[var(--border-default)] mt-1">
+            <div className="w-20 h-full rounded-full bg-[var(--accent-primary)] chatpad-splash-bar" />
+          </div>
+          <p className="text-xs font-medium text-[var(--ink-secondary)]">
+            {bootStepText}
+          </p>
+        </div>
       </div>
     );
   }

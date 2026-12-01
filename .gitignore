@@ -53,6 +53,7 @@ GoogleService-Info.plist
 AGENTS.md
 **/AGENTS.md
 **/CLAUDE.md
+**/GEMINI.md
 
 # 7. OS & debug logs
 .DS_Store

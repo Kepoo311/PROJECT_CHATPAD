@@ -40,13 +40,14 @@ ChatPad/
 │   ├── index.html                                            # Dokumen HTML utama aplikasi Desktop (lang="id" + favicon logo)
 │   ├── public/                                               # Aset publik Vite (logo.png & favicon.png resmi ChatPad)
 │   ├── resources/                                            # Aset ikon rilis Windows (icon.ico multi-ukuran & icon.png)
-│   ├── release/                                              # Output artefak rilis Windows (.exe, diabaikan git)
-│   │   ├── ChatPad Setup 0.1.0.exe                           # Installer NSIS Windows x64 (~78.7 MB)
-│   │   └── ChatPad 0.1.0.exe                                 # Aplikasi Portable Windows x64 tanpa instalasi (~78.5 MB)
+│   ├── release/                                              # Output artefak rilis Windows (.exe berikon resmi via rcedit, diabaikan git)
+│   │   ├── ChatPad Setup 0.1.1.exe                           # Installer NSIS Windows x64 (~79 MB)
+│   │   └── ChatPad 0.1.1.exe                                 # Aplikasi Portable Windows x64 tanpa instalasi (~78.8 MB)
 │   ├── scripts/
-│   │   ├── build-electron.mjs                                # Bundler esbuild (menanamkan public key Ed25519, runtime v1, & fingerprint)
+│   │   ├── build-electron.mjs                                # Bundler esbuild (menanamkan public key Ed25519, logo, runtime v1, & fingerprint)
 │   │   ├── launch-electron.mjs                               # Launcher dev Electron (menghapus penuh env ELECTRON_RUN_AS_NODE di Windows)
-│   │   └── publish-ota.mjs                                   # Publisher OTA Desktop (~292 KB gzipped, bertanda tangan Ed25519 ke Supabase)
+│   │   ├── prepare-wincodesign.mjs                           # Ekstraktor cache rcedit Windows bebas kendala symlink macOS
+│   │   └── publish-ota.mjs                                   # Publisher OTA Desktop (gzipped, bertanda tangan Ed25519 ke Supabase)
 │   ├── electron/
 │   │   ├── main.ts                                           # Electron Main: Dual-Engine Updater (Signed OTA + electron-updater), Tray, Hello, PIN
 │   │   └── preload.ts                                        # ContextBridge IPC aman (security, window, clipboard, & updater API)
@@ -92,9 +93,9 @@ ChatPad/
 
 ### Fase 1 hingga Fase 4 (Inti Aplikasi & Rilis)
 - [x] **Fase 1:** Monorepo, Supabase CLI, migrasi SQL & Realtime, tipe otomatis, dan paket `@chatpad/shared` (`8/8` unit test lulus)
-- [x] **Fase 2:** Aplikasi Desktop Windows (`Electron + Vite + React + Tailwind + Dexie`), Windows Hello + Master PIN (`safeStorage`), `Ctrl+Shift+N`, System Tray, serta kartu Multi-Item To-Do ala Poll WhatsApp
-- [x] **Fase 3:** Aplikasi Mobile Android (`Expo SDK 58 + SQLite + Biometrik + Anti-Screenshot`) beserta polesan animasi UI-thread (transisi halaman mulus + *swipe-back*, kompresi balon pesan, putaran panah Sync, efek hover/press tombol & kontak, serta animasi masuk & keluar modal)
-- [x] **Fase 4:** Pengujian sinkronisasi Realtime & antrean offline E2E otomatis (`8/8` lulus), paket rilis Windows `.exe` (`ChatPad Setup 0.1.0.exe` & `ChatPad 0.1.0.exe`), serta konfigurasi penuh EAS Build Android `.apk` (`@kepoxx/chatpad-mobile`)
+- [x] **Fase 2:** Aplikasi Desktop Windows (`Electron + Vite + React + Tailwind + Dexie`), Splash Screen pemuatan IndexedDB, ikon PE `.exe` resmi (`rcedit` + `AppUserModelId`), Windows Hello + Master PIN (`safeStorage`), `Ctrl+Shift+N`, System Tray, serta kartu Multi-Item To-Do ala Poll WhatsApp
+- [x] **Fase 3:** Aplikasi Mobile Android (`Expo SDK 58 + SQLite + Biometrik + Anti-Screenshot`), Splash Screen pemuatan SQLite (`expo-splash-screen` + `ChatPadSplashLoader`), penghindaran keyboard native UI-thread (`react-native-keyboard-controller`), beserta polesan animasi UI-thread (transisi halaman mulus + *swipe-back*, kompresi balon pesan, putaran panah Sync, efek hover/press tombol & kontak, serta animasi masuk & keluar modal)
+- [x] **Fase 4:** Pengujian sinkronisasi Realtime & antrean offline E2E otomatis (`8/8` lulus), paket rilis Windows `.exe` (`ChatPad Setup 0.1.1.exe` & `ChatPad 0.1.1.exe`), serta konfigurasi penuh EAS Build Android `.apk` (`@kepoxx/chatpad-mobile`)
 
 ### Fase Tambahan: Sistem OTA Update Android & Desktop Updater (Tanpa Build Ulang Tiap Update)
 - [x] **Android OTA (`expo-updates` + EAS Update):**

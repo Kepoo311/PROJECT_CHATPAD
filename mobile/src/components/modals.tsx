@@ -34,7 +34,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -46,6 +45,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  KeyboardProvider,
+} from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -71,7 +74,6 @@ import type { ChatPadPalette } from '../theme/tokens';
 import {
   InteractiveButton,
   InteractiveContactRow,
-  useAndroidKeyboardInset,
   useAppReducedMotion,
 } from './interactive-pressable';
 
@@ -116,8 +118,6 @@ function SmoothPageModal({
   const { height } = useWindowDimensions();
   const reducedMotion = useAppReducedMotion();
   const [mounted, setMounted] = useState(visible);
-  const backdropRef = useRef<ComponentRef<typeof View> | null>(null);
-  const androidKbInset = useAndroidKeyboardInset(backdropRef);
   const slideOffset = Math.max(220, height * 0.28);
   const translateY = useSharedValue(reducedMotion ? 0 : slideOffset);
   const opacity = useSharedValue(0);
@@ -192,20 +192,15 @@ function SmoothPageModal({
       animationType="none"
       onRequestClose={onClose}
     >
-      <View ref={backdropRef} style={{ flex: 1 }}>
+      <KeyboardProvider>
         <Animated.View style={[styles.fullBackdrop, backdropFadeStyle]}>
           <Animated.View
-            style={[
-              styles.fullModalRoot,
-              { backgroundColor },
-              androidKbInset > 0 && { paddingBottom: androidKbInset },
-              sheetStyle,
-            ]}
+            style={[styles.fullModalRoot, { backgroundColor }, sheetStyle]}
           >
             {children}
           </Animated.View>
         </Animated.View>
-      </View>
+      </KeyboardProvider>
     </Modal>
   );
 }
@@ -399,10 +394,12 @@ function SmoothCenterDialogModal({
       animationType="none"
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.centerDialogOuter}
-      >
+      <KeyboardProvider>
+        <KeyboardAvoidingView
+          behavior="padding"
+          automaticOffset
+          style={styles.centerDialogOuter}
+        >
         <Animated.View
           pointerEvents="none"
           style={[styles.sheetDimLayer, backdropStyle]}
@@ -420,7 +417,8 @@ function SmoothCenterDialogModal({
         >
           {children}
         </Animated.View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </KeyboardProvider>
     </Modal>
   );
 }
@@ -731,7 +729,8 @@ export function TodoListComposerModal({
       backgroundColor={palette.bgSurface}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
+        automaticOffset
         style={styles.fullModalRoot}
       >
         <View
@@ -1015,7 +1014,8 @@ export function ContactFormModal({
       backgroundColor={palette.bgSurface}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
+        automaticOffset
         style={styles.fullModalRoot}
       >
         <View
@@ -1681,7 +1681,8 @@ export function SecuritySettingsModal({
       backgroundColor={palette.bgSurface}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
+        automaticOffset
         style={styles.fullModalRoot}
       >
         <View

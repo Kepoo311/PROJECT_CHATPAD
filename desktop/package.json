@@ -1,6 +1,6 @@
 {
   "name": "@chatpad/desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "ChatPad Desktop (Windows) - Real-time Chat-Style Stream Notes",
   "author": "ChatPad",
@@ -12,7 +12,7 @@
     "dev": "npm run build:electron && concurrently -k -n VITE,ELECTRON \"npm run dev:vite\" \"wait-on tcp:127.0.0.1:5173 && node scripts/launch-electron.mjs\"",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "build": "npm run typecheck && vite build && npm run build:electron",
-    "dist:win": "npm run build && electron-builder --win --config electron-builder.yml",
+    "dist:win": "npm run build && node scripts/prepare-wincodesign.mjs && electron-builder --win --config electron-builder.yml",
     "ota:publish": "node scripts/publish-ota.mjs"
   },
   "dependencies": {

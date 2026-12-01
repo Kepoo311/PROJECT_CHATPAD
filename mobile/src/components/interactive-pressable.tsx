@@ -1,19 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import { RefreshCw } from 'lucide-react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-  type RefObject,
-} from 'react';
-import {
-  Keyboard,
   Platform,
   Pressable,
   StyleSheet,
-  View,
   type Insets,
   type PressableStateCallbackType,
   type StyleProp,
@@ -41,55 +32,6 @@ const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 export function useAppReducedMotion(): boolean {
   const systemReduced = useReducedMotion();
   return Platform.OS === 'web' ? systemReduced : false;
-}
-
-/**
- * Measures exact screen-space overlap between an un-padded outer container and
- * the Android soft keyboard, avoiding Edge-to-Edge / status-bar offset bugs.
- */
-export function useAndroidKeyboardInset(
-  outerContainerRef: RefObject<ComponentRef<typeof View> | null>,
-  onKeyboardOpened?: () => void,
-): number {
-  const [inset, setInset] = useState(0);
-  const callbackRef = useRef(onKeyboardOpened);
-  callbackRef.current = onKeyboardOpened;
-
-  useEffect(() => {
-    if (Platform.OS !== 'android') return undefined;
-
-    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
-      const kbScreenY = e.endCoordinates.screenY;
-      const kbHeight = e.endCoordinates.height;
-      const node = outerContainerRef.current;
-
-      if (node && typeof node.measureInWindow === 'function') {
-        node.measureInWindow((_x, winY, _w, winH) => {
-          if (winH > 0 && kbScreenY > 0) {
-            const overlap = Math.max(0, Math.round(winY + winH - kbScreenY));
-            setInset(overlap > 0 ? overlap + 6 : 0);
-          } else {
-            setInset(Math.max(0, Math.round(kbHeight)));
-          }
-          callbackRef.current?.();
-        });
-      } else {
-        setInset(Math.max(0, Math.round(kbHeight)));
-        callbackRef.current?.();
-      }
-    });
-
-    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
-      setInset(0);
-    });
-
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, [outerContainerRef]);
-
-  return inset;
 }
 
 export function isPressableHovered(state: PressableStateCallbackType): boolean {

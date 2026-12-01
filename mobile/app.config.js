@@ -66,6 +66,14 @@ module.exports = ({ config }) => ({
     'expo-sqlite',
     'expo-secure-store',
     [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        backgroundColor: '#0C1F3E',
+        imageWidth: 180,
+      },
+    ],
+    [
       'expo-local-authentication',
       {
         faceIDPermission:

@@ -13,7 +13,6 @@ files:
   - "!node_modules/**/*"
 win:
   icon: resources/icon.ico
-  signAndEditExecutable: false
   target:
     - target: nsis
       arch:

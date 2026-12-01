@@ -110,12 +110,15 @@ export function MessageCard({
     window.setTimeout(() => setCopied(false), 1800);
   };
 
+  const isReply = Boolean(message.reply_to_id);
   const isUrgentTodo = message.type === 'todo' && message.is_priority;
   const isIdea = message.type === 'idea';
   const urls = message.type === 'link' ? extractUrls(message.content) : [];
 
   let cardSurfaceStyle =
-    'bg-[var(--bg-surface)] border-[var(--border-default)]';
+    isReply && message.type === 'note'
+      ? 'bg-[var(--accent-soft)] border-[var(--todo-card-border)]'
+      : 'bg-[var(--bg-surface)] border-[var(--border-default)]';
   if (message.type === 'todo') {
     cardSurfaceStyle =
       isUrgentTodo && !todoList?.allCompleted
@@ -126,13 +129,23 @@ export function MessageCard({
   }
 
   const maxCardWidth =
-    message.type === 'todo' ? 'max-w-lg sm:w-[440px]' : 'max-w-3xl sm:w-[92%]';
+    message.type === 'todo'
+      ? 'w-full max-w-lg sm:w-[440px]'
+      : message.type === 'code'
+        ? 'w-full max-w-2xl sm:w-[78%]'
+        : isReply
+          ? 'w-fit min-w-[240px] max-w-[78%]'
+          : 'w-fit min-w-[200px] max-w-[78%]';
+
+  const alignmentClass = isReply
+    ? 'ml-auto rounded-xl rounded-tr-sm'
+    : 'mr-auto rounded-xl rounded-tl-sm';
 
   return (
     <article
       id={`msg-${message.id}`}
       aria-label={`Catatan ${message.type}`}
-      className={`rounded-xl border transition-colors ml-auto w-full ${maxCardWidth} ${cardSurfaceStyle} ${
+      className={`border transition-colors ${alignmentClass} ${maxCardWidth} ${cardSurfaceStyle} ${
         isHighlighted ? 'ring-2 ring-[var(--accent-focus)] shadow-lg' : ''
       }`}
     >

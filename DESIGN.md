@@ -43,7 +43,8 @@ Seluruh pasangan warna teks dan latar belakang diuji memenuhi rasio kontras WCAG
 - **Command Stream Strip**: Baris chip perintah taktil (`/todo`, `/todo [!]`, `/ide`, `/code`) berbentuk tombol tombol-ketik (`rounded-md`, border tegas) di atas kolom ketik, dipadukan dengan format pesan ber-timestamp ringkas di sudut kanan bawah tiap entri.
 
 ## One-Line Decision Log (R-31 & Purpose-Gate)
-- **Layout Split-Pane**: Memisahkan navigasi ruang/kontak di kiri (320px) dari aliran pesan aktif di kanan agar perpindahan topik terjadi dalam satu klik tanpa kehilangan konteks, berubah menjadi satu kolom pada lebar sempit (< 768px).
+- **Layout Split-Pane & Contacts-First Mobile**: Memisahkan navigasi ruang/kontak di kiri (320px) dari aliran pesan aktif di kanan pada Desktop, serta membuka daftar semua kontak terlebih dahulu di Android dengan dukungan aksi cepat tekan-lama/klik-kanan (Sematkan, Edit, Kunci, Hapus) tanpa perlu masuk ke ruang.
+- **Bubble Dialogue Alignment (Kiri untuk Catatan, Kanan untuk Balasan)**: Catatan utama (`reply_to_id === null`) ditempatkan di sisi kiri dengan sudut ekor kiri-atas tegas, sedangkan pesan balasan/progres (`reply_to_id !== null`) ditempatkan di sisi kanan dengan sudut ekor kanan-atas dan aksen permukaan lembut agar dialog progres dengan diri sendiri terbaca sekilas.
 - **Color Palette (Pine Ink di atas Ledger Paper / Graphite Desk)**: Memberi karakter buku catatan kerja pribadi yang hangat dan tenang sekaligus menjaga asosiasi ruang chat ala WhatsApp tanpa meniru palet hijau neon WhatsApp.
 - **Border Radius Hierarchy**: `rounded-md` (6px) untuk chip perintah dan blok kode, `rounded-lg` (8px) untuk tombol dan input, `rounded-xl` (12px) untuk balon pesan dan dialog agar hierarki kontainer vs kontrol terlihat jelas (bukan serba kapsul/pill).
 - **Shadows (R-12)**: Hanya digunakan pada dialog modal (`shadow-xl`) dan kartu pesan yang sedang disorot untuk menandai elevasi lapisan di atas stream datar.

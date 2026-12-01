@@ -94,6 +94,7 @@ import {
 } from './src/components/interactive-pressable';
 import { MessageCard } from './src/components/message-card';
 import {
+  ContactContextMenuSheet,
   ContactFormModal,
   DeleteContactModal,
   ForwardMessageModal,
@@ -324,6 +325,8 @@ function ChatPadMobileWorkspace() {
   const [contextMenuMsg, setContextMenuMsg] = useState<LocalMessage | null>(
     null,
   );
+  const [contextMenuContact, setContextMenuContact] =
+    useState<LocalContact | null>(null);
   const [todoModalState, setTodoModalState] = useState<{
     open: boolean;
     editing: LocalMessage | null;
@@ -350,6 +353,7 @@ function ChatPadMobileWorkspace() {
       securityModalOpen ||
       deletingContact ||
       contextMenuMsg ||
+      contextMenuContact ||
       forwardingMessage,
   );
 
@@ -1281,6 +1285,16 @@ function ChatPadMobileWorkspace() {
                     setReplyingTo(null);
                     setEditingMessage(null);
                     navigateToScreen('chat');
+                  }}
+                  onLongPress={() => {
+                    if (Platform.OS !== 'web') {
+                      void Haptics.impactAsync(
+                        Haptics.ImpactFeedbackStyle.Medium,
+                      );
+                    }
+                    const target =
+                      contacts.find((c) => c.id === item.id) ?? null;
+                    setContextMenuContact(target);
                   }}
                   style={styles.contactRowCard}
                 >
@@ -2293,6 +2307,48 @@ function ChatPadMobileWorkspace() {
           setTimeout(() => setForwardingMessage(msg), 130);
         }}
         onDelete={(msg) => void softDeleteMobileMessage(msg)}
+      />
+
+      {/* Long-Press Contact Context Menu Sheet (WhatsApp-style) */}
+      <ContactContextMenuSheet
+        contact={contextMenuContact}
+        isUnlocked={Boolean(
+          contextMenuContact && unlockedContactIds.has(contextMenuContact.id),
+        )}
+        hasPinConfigured={securityStatus.hasPin}
+        biometricAvailable={securityStatus.biometricAvailable}
+        palette={palette}
+        onClose={() => setContextMenuContact(null)}
+        onTogglePin={(target) => {
+          void updateMobileContact(target, {
+            is_pinned: !target.is_pinned,
+          });
+        }}
+        onEdit={(target) => {
+          setContactModalState({ open: true, editing: target });
+        }}
+        onToggleLock={(target, nextLocked) => {
+          void updateMobileContact(target, { is_locked: nextLocked });
+          if (!nextLocked) {
+            setUnlockedContactIds((prev) => {
+              const next = new Set(prev);
+              next.delete(target.id);
+              return next;
+            });
+          }
+        }}
+        onRelockSession={(target) => {
+          setUnlockedContactIds((prev) => {
+            const next = new Set(prev);
+            next.delete(target.id);
+            return next;
+          });
+        }}
+        onRequirePinSetup={() => setSecurityModalOpen(true)}
+        onDelete={(target) => setDeletingContact(target)}
+        onMarkUnlocked={(contactId) => {
+          setUnlockedContactIds((prev) => new Set(prev).add(contactId));
+        }}
       />
 
       {/* Poll-Style Multi-Item To-Do Modal */}

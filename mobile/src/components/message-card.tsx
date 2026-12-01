@@ -366,11 +366,17 @@ export function MessageCard({
     };
   });
 
+  const isReply = Boolean(message.reply_to_id);
   const isUrgentTodo = message.type === 'todo' && message.is_priority;
   const isIdea = message.type === 'idea';
+  const isWideCard = message.type === 'todo' || message.type === 'code';
 
-  let cardBg = palette.bgSurface;
-  let cardBorder = palette.borderDefault;
+  let cardBg = isReply && message.type === 'note'
+    ? palette.accentSoft
+    : palette.bgSurface;
+  let cardBorder = isReply && message.type === 'note'
+    ? palette.todoCardBorder
+    : palette.borderDefault;
   if (message.type === 'todo') {
     cardBg = palette.todoCardBg;
     cardBorder = palette.todoCardBorder;
@@ -409,7 +415,12 @@ export function MessageCard({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchFinish}
           onTouchCancel={handleTouchFinish}
-          style={[styles.cardContainer, cardAnimatedStyle]}
+          style={[
+            styles.cardContainer,
+            isReply ? styles.cardContainerReply : styles.cardContainerNote,
+            isWideCard && styles.cardContainerWide,
+            cardAnimatedStyle,
+          ]}
         >
           <Pressable
             onLongPress={handleLongPress}
@@ -419,6 +430,7 @@ export function MessageCard({
               const hovered = isPressableHovered(state);
               return [
                 styles.card,
+                isReply ? styles.cardReplyCorner : styles.cardNoteCorner,
                 {
                   backgroundColor: cardBg,
                   borderColor: isHighlighted
@@ -938,13 +950,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardContainer: {
-    width: '94%',
+    maxWidth: '85%',
+  },
+  cardContainerNote: {
+    alignSelf: 'flex-start',
+    minWidth: 168,
+  },
+  cardContainerReply: {
     alignSelf: 'flex-end',
+    minWidth: 220,
+  },
+  cardContainerWide: {
+    width: '85%',
   },
   card: {
     borderRadius: 14,
     borderCurve: 'continuous',
     overflow: 'hidden',
+  },
+  cardNoteCorner: {
+    borderTopLeftRadius: 4,
+  },
+  cardReplyCorner: {
+    borderTopRightRadius: 4,
   },
   cardInner: {
     padding: 13,
@@ -962,7 +990,7 @@ const styles = StyleSheet.create({
   },
   replyQuoteText: {
     fontSize: 12,
-    flex: 1,
+    flexShrink: 1,
   },
   badgeRow: {
     flexDirection: 'row',

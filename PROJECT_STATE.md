@@ -180,9 +180,9 @@ Paket OTA hanya memperbarui bundle kode JS/UI di atas mesin native yang sudah te
 ## 5. Ringkasan Sesi Terakhir & Status Akhir Proyek
 
 - **File yang Diperbarui pada Sesi Terakhir:**
-  - `mobile/src/components/modals.tsx`: Menghapus `KeyboardProvider` bersarang dan `KeyboardAvoidingView` ber-`automaticOffset` di dalam `<Modal>`, menambahkan `navigationBarTranslucent`, `ModalKeyboardScrollSpacer` berbasis UI-thread (`useKeyboardContext`), serta penutupan IME bersih saat modal keluar.
-  - `mobile/App.tsx`: Mengubah layar awal Android agar langsung menampilkan daftar semua kontak (`screen = 'contacts'`, `screenProgress = 0`), mengunci `useResizeMode()` satu kali di level root `ChatPadMobileWorkspace`, serta mengisolasi padding keyboard antara layar App Lock, Daftar Kontak (`ListFooterComponent` spacer + `keyboardDismissMode="on-drag"`), dan layar Chat (`anyModalOpen` guard).
-  - `PROJECT_STATE.md`: Mencatat perbaikan keyboard Android, publikasi OTA channel `apk`, serta ukuran final artefak `.apk` (`96.43 MB`) dan `.exe` (`79.67 MB` / `79.27 MB`).
+  - `mobile/src/components/message-card.tsx` & `desktop/src/components/MessageCard.tsx`: Memisahkan posisi balon pesan menjadi rata kiri untuk catatan utama (`!reply_to_id`) dan rata kanan untuk balasan/progres (`reply_to_id`).
+  - `mobile/src/components/modals.tsx`, `mobile/App.tsx`, `desktop/src/components/Modals.tsx`, & `desktop/src/App.tsx`: Menambahkan menu aksi cepat kontak ala WhatsApp lewat tekan-lama di Android (`ContactContextMenuSheet`) serta klik-kanan / tombol `⋮` di Desktop (`ContactQuickActionsModal`) untuk Sematkan, Edit, Kunci/Buka Kunci (dengan verifikasi Biometrik/PIN), dan Hapus tanpa perlu masuk ke ruang kontak; mengubah layar awal Android ke daftar semua kontak; serta memperbaiki *lifecycle* keyboard native Android.
+  - `DESIGN.md` & `PROJECT_STATE.md`: Mencatat aturan tata letak balon kiri/kanan, menu aksi cepat kontak, serta ukuran final artefak `.apk` (`96.43 MB`) dan `.exe` (`79.67 MB` / `79.27 MB`).
 - **Migrasi Database / Variabel `.env`:** Tidak ada perubahan migrasi SQL atau kunci `.env` pada sesi ini.
 - **Langkah Selanjutnya (Jika Ada Pengembangan Baru):**
   - Gunakan `npm run ota:mobile -- --message "..."` untuk pembaruan JS/UI Android tanpa build ulang `.apk`, dan `npm run ota:desktop -- "..."` untuk pembaruan UI Desktop tanpa build ulang `.exe`.

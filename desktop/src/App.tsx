@@ -22,6 +22,7 @@ import {
   LockOpen,
   Minimize2,
   Moon,
+  MoreVertical,
   Pencil,
   Pin,
   PinOff,
@@ -46,6 +47,7 @@ import {
 import { MessageCard } from './components/MessageCard';
 import {
   ContactFormModal,
+  ContactQuickActionsModal,
   DeleteContactModal,
   ForwardMessageModal,
   SecuritySettingsModal,
@@ -165,6 +167,9 @@ export function App() {
     open: boolean;
     editing: Contact | null;
   }>({ open: false, editing: null });
+  const [contextMenuContact, setContextMenuContact] = useState<Contact | null>(
+    null,
+  );
   const [deletingContact, setDeletingContact] = useState<Contact | null>(null);
   const [forwardingMessage, setForwardingMessage] =
     useState<LocalMessage | null>(null);
@@ -888,62 +893,87 @@ export function App() {
                   : '🔒 Kontak terkunci';
 
                 return (
-                  <button
+                  <div
                     key={contact.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveContactId(contact.id);
-                      setMobileShowStream(true);
-                      setReplyingTo(null);
-                      setEditingMessage(null);
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      const rawTarget =
+                        contacts.find((c) => c.id === contact.id) ?? null;
+                      setContextMenuContact(rawTarget);
                     }}
-                    className={`w-full text-left rounded-xl p-2.5 transition-all border text-[var(--ink-primary)] active:scale-[0.985] ${
+                    className={`group relative flex items-center gap-1 rounded-xl p-1.5 transition-all border text-[var(--ink-primary)] ${
                       isSelected
                         ? 'bg-[var(--bg-surface)] border-[var(--accent-primary)] shadow-xs hover:border-[var(--accent-primary)]'
                         : 'bg-transparent border-transparent hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    <div className="flex items-start gap-2.5">
-                      <span
-                        className="w-10 h-10 rounded-lg bg-[var(--bg-subtle)] flex items-center justify-center text-lg shrink-0"
-                        aria-hidden="true"
-                      >
-                        {contact.icon}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-semibold text-sm truncate flex items-center gap-1">
-                            {contact.name}
-                            {contact.is_locked && (
-                              <Lock
-                                className="w-3 h-3 text-[var(--ink-secondary)] shrink-0"
-                                aria-label="Kontak terkunci"
-                              />
-                            )}
-                          </span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {contact.is_pinned && (
-                              <Pin
-                                className="w-3 h-3 text-[var(--ink-secondary)]"
-                                aria-label="Disematkan"
-                              />
-                            )}
-                            {contact.activeTodoCount > 0 && (
-                              <span
-                                title={`${contact.activeTodoCount} To-Do belum selesai`}
-                                className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-md text-xs font-bold bg-[var(--accent-primary)] text-white"
-                              >
-                                {contact.activeTodoCount}
-                              </span>
-                            )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveContactId(contact.id);
+                        setMobileShowStream(true);
+                        setReplyingTo(null);
+                        setEditingMessage(null);
+                      }}
+                      className="flex-1 min-w-0 text-left rounded-lg p-1 active:scale-[0.985] transition-transform"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          className="w-10 h-10 rounded-lg bg-[var(--bg-subtle)] flex items-center justify-center text-lg shrink-0"
+                          aria-hidden="true"
+                        >
+                          {contact.icon}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-semibold text-sm truncate flex items-center gap-1">
+                              {contact.name}
+                              {contact.is_locked && (
+                                <Lock
+                                  className="w-3 h-3 text-[var(--ink-secondary)] shrink-0"
+                                  aria-label="Kontak terkunci"
+                                />
+                              )}
+                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {contact.is_pinned && (
+                                <Pin
+                                  className="w-3 h-3 text-[var(--ink-secondary)]"
+                                  aria-label="Disematkan"
+                                />
+                              )}
+                              {contact.activeTodoCount > 0 && (
+                                <span
+                                  title={`${contact.activeTodoCount} To-Do belum selesai`}
+                                  className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-md text-xs font-bold bg-[var(--accent-primary)] text-white"
+                                >
+                                  {contact.activeTodoCount}
+                                </span>
+                              )}
+                            </div>
                           </div>
+                          <p className="text-xs text-[var(--ink-secondary)] truncate mt-0.5">
+                            {previewText}
+                          </p>
                         </div>
-                        <p className="text-xs text-[var(--ink-secondary)] truncate mt-0.5">
-                          {previewText}
-                        </p>
                       </div>
-                    </div>
-                  </button>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const rawTarget =
+                          contacts.find((c) => c.id === contact.id) ?? null;
+                        setContextMenuContact(rawTarget);
+                      }}
+                      aria-label={`Opsi kontak ${contact.name}`}
+                      title="Opsi Kontak (Klik kanan juga bisa)"
+                      className="shrink-0 p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-surface)] opacity-70 group-hover:opacity-100 focus:opacity-100"
+                    >
+                      <MoreVertical className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 );
               })
             )}
@@ -1557,6 +1587,46 @@ export function App() {
               setActiveContactId(created.id);
               setMobileShowStream(true);
             }
+          }}
+        />
+      )}
+
+      {contextMenuContact && (
+        <ContactQuickActionsModal
+          contact={contextMenuContact}
+          isUnlocked={unlockedContactIds.has(contextMenuContact.id)}
+          hasPinConfigured={securityStatus.hasPin}
+          biometricSupported={securityStatus.biometricSupported}
+          onClose={() => setContextMenuContact(null)}
+          onTogglePin={(target) => {
+            void updateContactAction(target.id, {
+              is_pinned: !target.is_pinned,
+            });
+          }}
+          onEdit={(target) => {
+            setContactModalState({ open: true, editing: target });
+          }}
+          onToggleLock={(target, nextLocked) => {
+            void updateContactAction(target.id, { is_locked: nextLocked });
+            if (!nextLocked) {
+              setUnlockedContactIds((prev) => {
+                const next = new Set(prev);
+                next.delete(target.id);
+                return next;
+              });
+            }
+          }}
+          onRelockSession={(target) => {
+            setUnlockedContactIds((prev) => {
+              const next = new Set(prev);
+              next.delete(target.id);
+              return next;
+            });
+          }}
+          onRequirePinSetup={() => setSecurityModalOpen(true)}
+          onDelete={(target) => setDeletingContact(target)}
+          onMarkUnlocked={(contactId) => {
+            setUnlockedContactIds((prev) => new Set(prev).add(contactId));
           }}
         />
       )}

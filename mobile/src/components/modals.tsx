@@ -18,6 +18,7 @@ import {
   Forward,
   KeyRound,
   Lock,
+  LockOpen,
   Pencil,
   Pin,
   PinOff,
@@ -254,6 +255,7 @@ function SmoothBottomSheetModal({
 }) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { reanimated } = useKeyboardContext();
   const reducedMotion = useAppReducedMotion();
   const [mounted, setMounted] = useState(visible);
   const offscreenY = Math.max(480, height * 0.62);
@@ -288,6 +290,7 @@ function SmoothBottomSheetModal({
     }
 
     if (mounted) {
+      Keyboard.dismiss();
       backdrop.set(
         withTiming(0, {
           duration: 205,
@@ -304,12 +307,27 @@ function SmoothBottomSheetModal({
           }),
         );
       }
-      const timer = setTimeout(() => setMounted(false), 225);
+      const timer = setTimeout(() => {
+        setMounted(false);
+        requestAnimationFrame(() => {
+          reanimated.height.set(0);
+          reanimated.progress.set(0);
+        });
+      }, 225);
       return () => clearTimeout(timer);
     }
 
     return undefined;
-  }, [backdrop, mounted, offscreenY, reducedMotion, translateY, visible]);
+  }, [
+    backdrop,
+    mounted,
+    offscreenY,
+    reanimated.height,
+    reanimated.progress,
+    reducedMotion,
+    translateY,
+    visible,
+  ]);
 
   const backdropStyle = useAnimatedStyle(() => ({
     opacity: backdrop.get(),
@@ -318,6 +336,13 @@ function SmoothBottomSheetModal({
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.get() }],
   }));
+
+  const sheetKeyboardStyle = useAnimatedStyle(() => {
+    const kbHeight = Math.max(0, -reanimated.height.value);
+    return {
+      paddingBottom: kbHeight > 0 ? kbHeight + 14 : Math.max(24, insets.bottom + 12),
+    };
+  });
 
   if (!mounted) return null;
 
@@ -328,7 +353,10 @@ function SmoothBottomSheetModal({
       statusBarTranslucent
       navigationBarTranslucent
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={() => {
+        Keyboard.dismiss();
+        onClose();
+      }}
     >
       <View style={styles.sheetOuterWrap}>
         <Animated.View
@@ -338,7 +366,10 @@ function SmoothBottomSheetModal({
         <Pressable
           style={styles.sheetDismissArea}
           onPress={() => {
-            if (visible) onClose();
+            if (visible) {
+              Keyboard.dismiss();
+              onClose();
+            }
           }}
         />
         <Animated.View
@@ -348,8 +379,8 @@ function SmoothBottomSheetModal({
             {
               backgroundColor: palette.bgSurface,
               borderColor: palette.borderDefault,
-              paddingBottom: Math.max(24, insets.bottom + 12),
             },
+            sheetKeyboardStyle,
             cardStyle,
           ]}
         >
@@ -623,6 +654,349 @@ export function MessageContextMenuSheet({
           );
         })}
       </View>
+    </SmoothBottomSheetModal>
+  );
+}
+
+// ============================================================================
+// 1B. Long-Press Contact Context Menu Action Sheet (WhatsApp-style)
+// ============================================================================
+
+interface ContactContextMenuSheetProps {
+  contact: LocalContact | null;
+  isUnlocked: boolean;
+  hasPinConfigured: boolean;
+  biometricAvailable: boolean;
+  palette: ChatPadPalette;
+  onClose: () => void;
+  onTogglePin: (contact: LocalContact) => void;
+  onEdit: (contact: LocalContact) => void;
+  onToggleLock: (contact: LocalContact, nextLocked: boolean) => void;
+  onRelockSession: (contact: LocalContact) => void;
+  onRequirePinSetup: () => void;
+  onDelete: (contact: LocalContact) => void;
+  onMarkUnlocked: (contactId: string) => void;
+}
+
+export function ContactContextMenuSheet({
+  contact,
+  isUnlocked,
+  hasPinConfigured,
+  biometricAvailable,
+  palette,
+  onClose,
+  onTogglePin,
+  onEdit,
+  onToggleLock,
+  onRelockSession,
+  onRequirePinSetup,
+  onDelete,
+  onMarkUnlocked,
+}: ContactContextMenuSheetProps) {
+  const lastContactRef = useRef<LocalContact | null>(null);
+  if (contact) {
+    lastContactRef.current = contact;
+  }
+  const activeContact = contact ?? lastContactRef.current;
+  const isVisible = Boolean(contact);
+
+  const [pendingProtected, setPendingProtected] = useState<
+    'edit' | 'disable_lock' | null
+  >(null);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+
+  useEffect(() => {
+    if (!contact) return;
+    setPendingProtected(null);
+    setPinInput('');
+    setPinError('');
+  }, [contact]);
+
+  if (!activeContact) return null;
+
+  const runAfterAuth = (target: 'edit' | 'disable_lock') => {
+    onMarkUnlocked(activeContact.id);
+    Keyboard.dismiss();
+    onClose();
+    if (target === 'edit') {
+      setTimeout(() => onEdit(activeContact), 140);
+    } else {
+      onToggleLock(activeContact, false);
+    }
+  };
+
+  const requestProtectedAction = async (target: 'edit' | 'disable_lock') => {
+    if (!activeContact.is_locked || isUnlocked) {
+      runAfterAuth(target);
+      return;
+    }
+    if (biometricAvailable) {
+      const res = await promptMobileBiometric(
+        `Verifikasi akses kontak "${activeContact.name}"`,
+      );
+      if (res.ok) {
+        runAfterAuth(target);
+        return;
+      }
+    }
+    setPendingProtected(target);
+    setPinInput('');
+    setPinError('');
+  };
+
+  const handleVerifyPin = async () => {
+    if (!pendingProtected) return;
+    setPinError('');
+    const check = await verifyMobileMasterPin(pinInput);
+    if (!check.ok) {
+      setPinError(check.error ?? 'Master PIN salah.');
+      return;
+    }
+    runAfterAuth(pendingProtected);
+  };
+
+  return (
+    <SmoothBottomSheetModal
+      visible={isVisible}
+      onClose={onClose}
+      palette={palette}
+    >
+      <View
+        style={[
+          styles.sheetGrabber,
+          { backgroundColor: palette.borderStrong },
+        ]}
+      />
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          paddingHorizontal: 6,
+          paddingBottom: 4,
+        }}
+      >
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 10,
+            backgroundColor: palette.bgSubtle,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontSize: 20 }}>{activeContact.icon}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: 16,
+              fontWeight: '700',
+              color: palette.inkPrimary,
+            }}
+          >
+            {activeContact.name}
+          </Text>
+          <Text style={{ fontSize: 12, color: palette.inkSecondary }}>
+            {activeContact.is_locked
+              ? isUnlocked
+                ? 'Terbuka sementara · Aksi cepat kontak'
+                : 'Kontak terkunci · Aksi cepat kontak'
+              : activeContact.is_pinned
+                ? 'Disematkan di atas · Aksi cepat kontak'
+                : 'Aksi cepat kontak'}
+          </Text>
+        </View>
+      </View>
+
+      {pendingProtected ? (
+        <View style={{ gap: 10, paddingHorizontal: 4 }}>
+          <Text style={[styles.fieldLabel, { color: palette.inkPrimary }]}>
+            Masukkan Master PIN untuk{' '}
+            {pendingProtected === 'edit'
+              ? 'mengedit kontak terkunci'
+              : 'mematikan kunci kontak'}
+          </Text>
+          <TextInput
+            value={pinInput}
+            onChangeText={setPinInput}
+            secureTextEntry
+            keyboardType="number-pad"
+            placeholder="4-8 angka Master PIN"
+            placeholderTextColor={palette.inkSecondary}
+            style={[
+              styles.boxedInput,
+              {
+                backgroundColor: palette.bgCanvas,
+                borderColor: palette.borderDefault,
+                color: palette.inkPrimary,
+              },
+            ]}
+          />
+          {pinError ? (
+            <Text style={[styles.errorText, { color: palette.urgentInk }]}>
+              {pinError}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <InteractiveButton
+              isDark={palette.isDark}
+              scaleTo={0.98}
+              onPress={() => {
+                Keyboard.dismiss();
+                setPendingProtected(null);
+              }}
+              containerStyle={{ flex: 1 }}
+              style={[
+                styles.secondaryFullBtn,
+                {
+                  backgroundColor: palette.bgCanvas,
+                  borderColor: palette.borderDefault,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  fontSize: 14,
+                  fontWeight: '700',
+                  color: palette.inkPrimary,
+                }}
+              >
+                Batal
+              </Text>
+            </InteractiveButton>
+            <InteractiveButton
+              isDark={palette.isDark}
+              scaleTo={0.98}
+              onPress={() => void handleVerifyPin()}
+              containerStyle={{ flex: 1 }}
+              style={[
+                styles.primaryFullBtn,
+                { backgroundColor: palette.accentPrimary },
+              ]}
+            >
+              <Text style={styles.primaryFullBtnText}>Verifikasi</Text>
+            </InteractiveButton>
+          </View>
+        </View>
+      ) : (
+        <View style={{ gap: 4 }}>
+          <InteractiveButton
+            isDark={palette.isDark}
+            scaleTo={0.985}
+            onPress={() => {
+              hapticLight();
+              onClose();
+              onTogglePin(activeContact);
+            }}
+            style={styles.sheetActionRow}
+          >
+            {activeContact.is_pinned ? (
+              <PinOff size={18} color={palette.inkPrimary} />
+            ) : (
+              <Pin size={18} color={palette.inkPrimary} />
+            )}
+            <Text
+              style={[styles.sheetActionLabel, { color: palette.inkPrimary }]}
+            >
+              {activeContact.is_pinned
+                ? 'Lepas Sematan Kontak'
+                : 'Sematkan di Daftar Atas'}
+            </Text>
+          </InteractiveButton>
+
+          <InteractiveButton
+            isDark={palette.isDark}
+            scaleTo={0.985}
+            onPress={() => void requestProtectedAction('edit')}
+            style={styles.sheetActionRow}
+          >
+            <Pencil size={18} color={palette.inkPrimary} />
+            <Text
+              style={[styles.sheetActionLabel, { color: palette.inkPrimary }]}
+            >
+              Edit Nama & Ikon Kontak
+            </Text>
+          </InteractiveButton>
+
+          <InteractiveButton
+            isDark={palette.isDark}
+            scaleTo={0.985}
+            onPress={() => {
+              if (!activeContact.is_locked) {
+                if (!hasPinConfigured) {
+                  onClose();
+                  setTimeout(() => onRequirePinSetup(), 140);
+                  return;
+                }
+                hapticLight();
+                onClose();
+                onToggleLock(activeContact, true);
+                return;
+              }
+              void requestProtectedAction('disable_lock');
+            }}
+            style={styles.sheetActionRow}
+          >
+            {activeContact.is_locked ? (
+              <LockOpen size={18} color={palette.inkPrimary} />
+            ) : (
+              <Lock size={18} color={palette.inkPrimary} />
+            )}
+            <Text
+              style={[styles.sheetActionLabel, { color: palette.inkPrimary }]}
+            >
+              {activeContact.is_locked
+                ? 'Matikan Kunci Kontak'
+                : 'Kunci dengan Biometrik / PIN'}
+            </Text>
+          </InteractiveButton>
+
+          {activeContact.is_locked && isUnlocked ? (
+            <InteractiveButton
+              isDark={palette.isDark}
+              scaleTo={0.985}
+              onPress={() => {
+                hapticLight();
+                onClose();
+                onRelockSession(activeContact);
+              }}
+              style={styles.sheetActionRow}
+            >
+              <Lock size={18} color={palette.inkPrimary} />
+              <Text
+                style={[styles.sheetActionLabel, { color: palette.inkPrimary }]}
+              >
+                Kunci Kembali Sesi Ini
+              </Text>
+            </InteractiveButton>
+          ) : null}
+
+          <InteractiveButton
+            isDark={palette.isDark}
+            scaleTo={0.985}
+            onPress={() => {
+              onClose();
+              setTimeout(() => onDelete(activeContact), 140);
+            }}
+            style={[
+              styles.sheetActionRow,
+              { backgroundColor: palette.urgentBg },
+            ]}
+          >
+            <Trash2 size={18} color={palette.urgentInk} />
+            <Text
+              style={[styles.sheetActionLabel, { color: palette.urgentInk }]}
+            >
+              Hapus Kontak
+            </Text>
+          </InteractiveButton>
+        </View>
+      )}
     </SmoothBottomSheetModal>
   );
 }

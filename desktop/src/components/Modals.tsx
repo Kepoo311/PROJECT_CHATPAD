@@ -12,6 +12,10 @@ import {
   Fingerprint,
   KeyRound,
   Lock,
+  LockOpen,
+  Pencil,
+  Pin,
+  PinOff,
   SendHorizontal,
   ShieldCheck,
   Trash2,
@@ -1247,6 +1251,267 @@ export function TodoListComposerModal({
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+// ============================================================================
+// 6. Contact Quick Actions Modal (Right-Click / Three-Dot Menu on Contact Row)
+// ============================================================================
+
+interface ContactQuickActionsModalProps {
+  contact: Contact;
+  isUnlocked: boolean;
+  hasPinConfigured: boolean;
+  biometricSupported: boolean;
+  onClose: () => void;
+  onTogglePin: (contact: Contact) => void;
+  onEdit: (contact: Contact) => void;
+  onToggleLock: (contact: Contact, nextLocked: boolean) => void;
+  onRelockSession: (contact: Contact) => void;
+  onRequirePinSetup: () => void;
+  onDelete: (contact: Contact) => void;
+  onMarkUnlocked: (contactId: string) => void;
+}
+
+export function ContactQuickActionsModal({
+  contact,
+  isUnlocked,
+  hasPinConfigured,
+  biometricSupported,
+  onClose,
+  onTogglePin,
+  onEdit,
+  onToggleLock,
+  onRelockSession,
+  onRequirePinSetup,
+  onDelete,
+  onMarkUnlocked,
+}: ContactQuickActionsModalProps) {
+  useEscapeClose(onClose);
+
+  const [pendingProtected, setPendingProtected] = useState<
+    'edit' | 'disable_lock' | null
+  >(null);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+
+  const runAfterAuth = (target: 'edit' | 'disable_lock') => {
+    onMarkUnlocked(contact.id);
+    onClose();
+    if (target === 'edit') {
+      onEdit(contact);
+    } else {
+      onToggleLock(contact, false);
+    }
+  };
+
+  const requestProtected = async (target: 'edit' | 'disable_lock') => {
+    if (!contact.is_locked || isUnlocked) {
+      runAfterAuth(target);
+      return;
+    }
+    if (biometricSupported) {
+      const res = await promptBiometricAuth(
+        `Verifikasi akses kontak "${contact.name}"`,
+      );
+      if (res.ok) {
+        runAfterAuth(target);
+        return;
+      }
+    }
+    setPendingProtected(target);
+    setPinInput('');
+    setPinError('');
+  };
+
+  const handlePinSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pendingProtected) return;
+    setPinError('');
+    const check = await verifyMasterPin(pinInput);
+    if (!check.ok) {
+      setPinError(check.error ?? 'Master PIN salah.');
+      return;
+    }
+    runAfterAuth(pendingProtected);
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="contact-actions-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-sm rounded-xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-xl overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-sidebar)]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] flex items-center justify-center text-lg shrink-0"
+              aria-hidden="true"
+            >
+              {contact.icon}
+            </span>
+            <div className="min-w-0">
+              <h2
+                id="contact-actions-modal-title"
+                className="text-sm font-bold text-[var(--ink-primary)] truncate"
+              >
+                {contact.name}
+              </h2>
+              <p className="text-[11px] text-[var(--ink-secondary)] truncate">
+                {contact.is_locked
+                  ? isUnlocked
+                    ? 'Terbuka sementara · Aksi cepat kontak'
+                    : 'Kontak terkunci · Aksi cepat kontak'
+                  : 'Aksi cepat kontak'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup menu aksi kontak"
+            className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {pendingProtected ? (
+          <form onSubmit={handlePinSubmit} className="p-4 space-y-3">
+            <label
+              htmlFor="contact-action-pin"
+              className="block text-xs font-semibold text-[var(--ink-primary)]"
+            >
+              Masukkan Master PIN untuk{' '}
+              {pendingProtected === 'edit'
+                ? 'mengedit kontak terkunci'
+                : 'mematikan kunci kontak'}
+            </label>
+            <input
+              id="contact-action-pin"
+              type="password"
+              inputMode="numeric"
+              autoFocus
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              placeholder="4-8 angka Master PIN"
+              className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)]"
+            />
+            {pinError && (
+              <p role="alert" className="text-xs font-medium text-[var(--urgent-ink)]">
+                {pinError}
+              </p>
+            )}
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setPendingProtected(null)}
+                className="rounded-lg px-3 py-1.5 text-xs font-medium border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg px-3.5 py-1.5 text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white"
+              >
+                Verifikasi
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="p-2 space-y-1">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onTogglePin(contact);
+              }}
+              className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] text-left"
+            >
+              {contact.is_pinned ? (
+                <PinOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Pin className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {contact.is_pinned
+                  ? 'Lepas Sematan Kontak'
+                  : 'Sematkan di Daftar Atas'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void requestProtected('edit')}
+              className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] text-left"
+            >
+              <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Edit Nama & Ikon Kontak</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!contact.is_locked) {
+                  if (!hasPinConfigured) {
+                    onClose();
+                    onRequirePinSetup();
+                    return;
+                  }
+                  onClose();
+                  onToggleLock(contact, true);
+                  return;
+                }
+                void requestProtected('disable_lock');
+              }}
+              className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] text-left"
+            >
+              {contact.is_locked ? (
+                <LockOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {contact.is_locked
+                  ? 'Matikan Kunci Kontak'
+                  : 'Kunci dengan Biometrik / PIN'}
+              </span>
+            </button>
+
+            {contact.is_locked && isUnlocked && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onRelockSession(contact);
+                }}
+                className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] text-left"
+              >
+                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Kunci Kembali Sesi Ini</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onDelete(contact);
+              }}
+              className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-[var(--urgent-ink)] hover:bg-[var(--urgent-bg)] text-left"
+            >
+              <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Hapus Kontak</span>
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

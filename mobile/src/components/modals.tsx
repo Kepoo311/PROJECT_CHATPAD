@@ -34,6 +34,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -45,19 +46,16 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import {
-  KeyboardAvoidingView,
-  KeyboardProvider,
-} from 'react-native-keyboard-controller';
+import { useKeyboardContext } from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
   ReduceMotion,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   applyMobileOtaReload,
   checkAndFetchMobileOta,
@@ -102,6 +100,22 @@ function hapticLight() {
 }
 
 /**
+ * UI-thread bottom spacer inside modal ScrollViews so content stays scrollable
+ * above the IME without painting an opaque container block above the keyboard.
+ */
+function ModalKeyboardScrollSpacer({ extra = 16 }: { extra?: number }) {
+  const insets = useSafeAreaInsets();
+  const { reanimated } = useKeyboardContext();
+  const spacerStyle = useAnimatedStyle(() => {
+    const kbHeight = Math.max(0, -reanimated.height.value);
+    return {
+      height: Math.max(insets.bottom, kbHeight) + extra,
+    };
+  });
+  return <Animated.View style={spacerStyle} />;
+}
+
+/**
  * Smooth UI-thread slide-up full-screen modal for Android & iOS (with complete enter & exit animation).
  */
 function SmoothPageModal({
@@ -116,6 +130,7 @@ function SmoothPageModal({
   children: ReactNode;
 }) {
   const { height } = useWindowDimensions();
+  const { reanimated } = useKeyboardContext();
   const reducedMotion = useAppReducedMotion();
   const [mounted, setMounted] = useState(visible);
   const slideOffset = Math.max(220, height * 0.28);
@@ -150,6 +165,7 @@ function SmoothPageModal({
     }
 
     if (mounted) {
+      Keyboard.dismiss();
       opacity.set(
         withTiming(0, {
           duration: 195,
@@ -166,12 +182,27 @@ function SmoothPageModal({
           }),
         );
       }
-      const timer = setTimeout(() => setMounted(false), 215);
+      const timer = setTimeout(() => {
+        setMounted(false);
+        requestAnimationFrame(() => {
+          reanimated.height.set(0);
+          reanimated.progress.set(0);
+        });
+      }, 215);
       return () => clearTimeout(timer);
     }
 
     return undefined;
-  }, [mounted, opacity, reducedMotion, slideOffset, translateY, visible]);
+  }, [
+    mounted,
+    opacity,
+    reanimated.height,
+    reanimated.progress,
+    reducedMotion,
+    slideOffset,
+    translateY,
+    visible,
+  ]);
 
   const backdropFadeStyle = useAnimatedStyle(() => ({
     opacity: opacity.get(),
@@ -189,18 +220,20 @@ function SmoothPageModal({
       visible={mounted}
       transparent
       statusBarTranslucent
+      navigationBarTranslucent
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={() => {
+        Keyboard.dismiss();
+        onClose();
+      }}
     >
-      <KeyboardProvider>
-        <Animated.View style={[styles.fullBackdrop, backdropFadeStyle]}>
-          <Animated.View
-            style={[styles.fullModalRoot, { backgroundColor }, sheetStyle]}
-          >
-            {children}
-          </Animated.View>
+      <Animated.View style={[styles.fullBackdrop, backdropFadeStyle]}>
+        <Animated.View
+          style={[styles.fullModalRoot, { backgroundColor }, sheetStyle]}
+        >
+          {children}
         </Animated.View>
-      </KeyboardProvider>
+      </Animated.View>
     </Modal>
   );
 }
@@ -220,6 +253,7 @@ function SmoothBottomSheetModal({
   children: ReactNode;
 }) {
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const reducedMotion = useAppReducedMotion();
   const [mounted, setMounted] = useState(visible);
   const offscreenY = Math.max(480, height * 0.62);
@@ -292,6 +326,7 @@ function SmoothBottomSheetModal({
       visible={mounted}
       transparent
       statusBarTranslucent
+      navigationBarTranslucent
       animationType="none"
       onRequestClose={onClose}
     >
@@ -313,6 +348,7 @@ function SmoothBottomSheetModal({
             {
               backgroundColor: palette.bgSurface,
               borderColor: palette.borderDefault,
+              paddingBottom: Math.max(24, insets.bottom + 12),
             },
             cardStyle,
           ]}
@@ -338,6 +374,8 @@ function SmoothCenterDialogModal({
   palette: ChatPadPalette;
   children: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
+  const { reanimated } = useKeyboardContext();
   const reducedMotion = useAppReducedMotion();
   const [mounted, setMounted] = useState(visible);
   const progress = useSharedValue(0);
@@ -357,6 +395,7 @@ function SmoothCenterDialogModal({
     }
 
     if (mounted) {
+      Keyboard.dismiss();
       progress.set(
         withTiming(0, {
           duration: 165,
@@ -364,16 +403,29 @@ function SmoothCenterDialogModal({
           reduceMotion: ReduceMotion.Never,
         }),
       );
-      const timer = setTimeout(() => setMounted(false), 180);
+      const timer = setTimeout(() => {
+        setMounted(false);
+        requestAnimationFrame(() => {
+          reanimated.height.set(0);
+          reanimated.progress.set(0);
+        });
+      }, 180);
       return () => clearTimeout(timer);
     }
 
     return undefined;
-  }, [mounted, progress, visible]);
+  }, [mounted, progress, reanimated.height, reanimated.progress, visible]);
 
   const backdropStyle = useAnimatedStyle(() => ({
     opacity: progress.get(),
   }));
+
+  const keyboardOuterStyle = useAnimatedStyle(() => {
+    const kbHeight = Math.max(0, -reanimated.height.value);
+    return {
+      paddingBottom: Math.max(insets.bottom, kbHeight) + 20,
+    };
+  });
 
   const cardStyle = useAnimatedStyle(() => ({
     opacity: progress.get(),
@@ -391,15 +443,14 @@ function SmoothCenterDialogModal({
       visible={mounted}
       transparent
       statusBarTranslucent
+      navigationBarTranslucent
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={() => {
+        Keyboard.dismiss();
+        onClose();
+      }}
     >
-      <KeyboardProvider>
-        <KeyboardAvoidingView
-          behavior="padding"
-          automaticOffset
-          style={styles.centerDialogOuter}
-        >
+      <Animated.View style={[styles.centerDialogOuter, keyboardOuterStyle]}>
         <Animated.View
           pointerEvents="none"
           style={[styles.sheetDimLayer, backdropStyle]}
@@ -417,8 +468,7 @@ function SmoothCenterDialogModal({
         >
           {children}
         </Animated.View>
-        </KeyboardAvoidingView>
-      </KeyboardProvider>
+      </Animated.View>
     </Modal>
   );
 }
@@ -608,6 +658,8 @@ export function TodoListComposerModal({
   onClose,
   onSubmit,
 }: TodoListComposerModalProps) {
+  const insets = useSafeAreaInsets();
+  const { reanimated } = useKeyboardContext();
   const [isEditingHeader, setIsEditingHeader] = useState(
     Boolean(initialMessage),
   );
@@ -712,6 +764,7 @@ export function TodoListComposerModal({
           Haptics.NotificationFeedbackType.Success,
         );
       }
+      Keyboard.dismiss();
       onClose();
     } catch (err) {
       setError(
@@ -722,29 +775,36 @@ export function TodoListComposerModal({
     }
   };
 
+  const todoKeyboardShiftStyle = useAnimatedStyle(() => {
+    const kbHeight = Math.max(0, -reanimated.height.value);
+    return {
+      paddingBottom: Math.max(insets.bottom, kbHeight),
+    };
+  });
+
   return (
     <SmoothPageModal
       visible={visible}
       onClose={onClose}
       backgroundColor={palette.bgSurface}
     >
-      <KeyboardAvoidingView
-        behavior="padding"
-        automaticOffset
-        style={styles.fullModalRoot}
-      >
+      <Animated.View style={[styles.fullModalRoot, todoKeyboardShiftStyle]}>
         <View
           style={[
             styles.modalTopHeader,
             {
               backgroundColor: palette.bgSidebar,
               borderBottomColor: palette.borderDefault,
+              paddingTop: Math.max(insets.top, 12) + 4,
             },
           ]}
         >
           <InteractiveButton
             isDark={palette.isDark}
-            onPress={onClose}
+            onPress={() => {
+              Keyboard.dismiss();
+              onClose();
+            }}
             accessibilityLabel="Tutup pembuat daftar To-Do"
             style={styles.headerIconBtn}
           >
@@ -756,6 +816,7 @@ export function TodoListComposerModal({
         </View>
 
         <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={styles.pollScrollContent}
           keyboardShouldPersistTaps="handled"
         >
@@ -924,7 +985,7 @@ export function TodoListComposerModal({
             <SendHorizontal size={22} color="#ffffff" />
           </InteractiveButton>
         </View>
-      </KeyboardAvoidingView>
+      </Animated.View>
     </SmoothPageModal>
   );
 }
@@ -957,6 +1018,7 @@ export function ContactFormModal({
   onRequirePinSetup,
   onSave,
 }: ContactFormModalProps) {
+  const insets = useSafeAreaInsets();
   const [isEditingHeader, setIsEditingHeader] = useState(
     Boolean(initialContact),
   );
@@ -993,6 +1055,7 @@ export function ContactFormModal({
 
     setSaving(true);
     try {
+      Keyboard.dismiss();
       await onSave({
         name: name.trim(),
         icon: icon.trim() || FALLBACK_CONTACT_ICON,
@@ -1013,23 +1076,23 @@ export function ContactFormModal({
       onClose={onClose}
       backgroundColor={palette.bgSurface}
     >
-      <KeyboardAvoidingView
-        behavior="padding"
-        automaticOffset
-        style={styles.fullModalRoot}
-      >
+      <View style={styles.fullModalRoot}>
         <View
           style={[
             styles.modalTopHeader,
             {
               backgroundColor: palette.bgSidebar,
               borderBottomColor: palette.borderDefault,
+              paddingTop: Math.max(insets.top, 12) + 4,
             },
           ]}
         >
           <InteractiveButton
             isDark={palette.isDark}
-            onPress={onClose}
+            onPress={() => {
+              Keyboard.dismiss();
+              onClose();
+            }}
             accessibilityLabel="Tutup dialog kontak"
             style={styles.headerIconBtn}
           >
@@ -1041,6 +1104,7 @@ export function ContactFormModal({
         </View>
 
         <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={styles.pollScrollContent}
           keyboardShouldPersistTaps="handled"
         >
@@ -1231,8 +1295,10 @@ export function ContactFormModal({
                   : 'Buat Kontak'}
             </Text>
           </InteractiveButton>
+
+          <ModalKeyboardScrollSpacer extra={20} />
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </SmoothPageModal>
   );
 }
@@ -1585,6 +1651,7 @@ export function SecuritySettingsModal({
   onRefreshStatus,
   onLockNow,
 }: SecuritySettingsModalProps) {
+  const insets = useSafeAreaInsets();
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [enableAppLock, setEnableAppLock] = useState(status.appLockEnabled);
@@ -1680,23 +1747,23 @@ export function SecuritySettingsModal({
       onClose={onClose}
       backgroundColor={palette.bgSurface}
     >
-      <KeyboardAvoidingView
-        behavior="padding"
-        automaticOffset
-        style={styles.fullModalRoot}
-      >
+      <View style={styles.fullModalRoot}>
         <View
           style={[
             styles.modalTopHeader,
             {
               backgroundColor: palette.bgSidebar,
               borderBottomColor: palette.borderDefault,
+              paddingTop: Math.max(insets.top, 12) + 4,
             },
           ]}
         >
           <InteractiveButton
             isDark={palette.isDark}
-            onPress={onClose}
+            onPress={() => {
+              Keyboard.dismiss();
+              onClose();
+            }}
             accessibilityLabel="Tutup pengaturan keamanan"
             style={styles.headerIconBtn}
           >
@@ -1709,6 +1776,7 @@ export function SecuritySettingsModal({
         </View>
 
         <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={styles.pollScrollContent}
           keyboardShouldPersistTaps="handled"
         >
@@ -1873,6 +1941,7 @@ export function SecuritySettingsModal({
                 isDark={palette.isDark}
                 scaleTo={0.98}
                 onPress={() => {
+                  Keyboard.dismiss();
                   onLockNow();
                   onClose();
                 }}
@@ -2005,8 +2074,10 @@ export function SecuritySettingsModal({
               </Text>
             </InteractiveButton>
           </View>
+
+          <ModalKeyboardScrollSpacer extra={20} />
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </SmoothPageModal>
   );
 }

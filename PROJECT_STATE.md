@@ -41,8 +41,8 @@ ChatPad/
 │   ├── public/                                               # Aset publik Vite (logo.png & favicon.png resmi ChatPad)
 │   ├── resources/                                            # Aset ikon rilis Windows (icon.ico multi-ukuran & icon.png)
 │   ├── release/                                              # Output artefak rilis Windows (.exe berikon resmi via rcedit, diabaikan git)
-│   │   ├── ChatPad Setup 0.1.1.exe                           # Installer NSIS Windows x64 (~79 MB)
-│   │   └── ChatPad 0.1.1.exe                                 # Aplikasi Portable Windows x64 tanpa instalasi (~78.8 MB)
+│   │   ├── ChatPad Setup 0.1.1.exe                           # Installer NSIS Windows x64 (79.67 MB)
+│   │   └── ChatPad 0.1.1.exe                                 # Aplikasi Portable Windows x64 tanpa instalasi (79.27 MB)
 │   ├── scripts/
 │   │   ├── build-electron.mjs                                # Bundler esbuild (menanamkan public key Ed25519, logo, runtime v1, & fingerprint)
 │   │   ├── launch-electron.mjs                               # Launcher dev Electron (menghapus penuh env ELECTRON_RUN_AS_NODE di Windows)
@@ -94,8 +94,8 @@ ChatPad/
 ### Fase 1 hingga Fase 4 (Inti Aplikasi & Rilis)
 - [x] **Fase 1:** Monorepo, Supabase CLI, migrasi SQL & Realtime, tipe otomatis, dan paket `@chatpad/shared` (`8/8` unit test lulus)
 - [x] **Fase 2:** Aplikasi Desktop Windows (`Electron + Vite + React + Tailwind + Dexie`), Splash Screen pemuatan IndexedDB, ikon PE `.exe` resmi (`rcedit` + `AppUserModelId`), Windows Hello + Master PIN (`safeStorage`), `Ctrl+Shift+N`, System Tray, serta kartu Multi-Item To-Do ala Poll WhatsApp
-- [x] **Fase 3:** Aplikasi Mobile Android (`Expo SDK 58 + SQLite + Biometrik + Anti-Screenshot`), Splash Screen pemuatan SQLite (`expo-splash-screen` + `ChatPadSplashLoader`), penghindaran keyboard native UI-thread (`react-native-keyboard-controller`), beserta polesan animasi UI-thread (transisi halaman mulus + *swipe-back*, kompresi balon pesan, putaran panah Sync, efek hover/press tombol & kontak, serta animasi masuk & keluar modal)
-- [x] **Fase 4:** Pengujian sinkronisasi Realtime & antrean offline E2E otomatis (`8/8` lulus), paket rilis Windows `.exe` (`ChatPad Setup 0.1.1.exe` & `ChatPad 0.1.1.exe`), serta konfigurasi penuh EAS Build Android `.apk` (`@kepoxx/chatpad-mobile`)
+- [x] **Fase 3:** Aplikasi Mobile Android (`Expo SDK 58 + SQLite + Biometrik + Anti-Screenshot`), Splash Screen pemuatan SQLite (`expo-splash-screen` + `ChatPadSplashLoader`), penghindaran keyboard native UI-thread tunggal (`KeyboardProvider` + `useResizeMode` root di `App.tsx`, tanpa nested provider atau `automaticOffset` di dalam `<Modal>`), beserta polesan animasi UI-thread (transisi halaman mulus + *swipe-back*, kompresi balon pesan, putaran panah Sync, efek hover/press tombol & kontak, serta animasi masuk & keluar modal)
+- [x] **Fase 4:** Pengujian sinkronisasi Realtime & antrean offline E2E otomatis (`8/8` lulus), paket rilis Windows `.exe` (`ChatPad Setup 0.1.1.exe` **79.67 MB** & `ChatPad 0.1.1.exe` **79.27 MB**), serta paket rilis EAS Build Android `.apk` (`@kepoxx/chatpad-mobile`, Build ID `a4faac67-b3b8-48eb-bac9-b1406111cb1d`, ukuran **96.43 MB**)
 
 ### Fase Tambahan: Sistem OTA Update Android & Desktop Updater (Tanpa Build Ulang Tiap Update)
 - [x] **Android OTA (`expo-updates` + EAS Update):**
@@ -177,6 +177,14 @@ Paket OTA hanya memperbarui bundle kode JS/UI di atas mesin native yang sudah te
 
 ---
 
-## 5. Status Akhir Proyek
+## 5. Ringkasan Sesi Terakhir & Status Akhir Proyek
 
-Seluruh spesifikasi Fase 1 hingga Fase 4, revisi kartu Multi-Item To-Do ala Poll WhatsApp, revisi animasi & mikro-interaksi Android, serta sistem pembaruan jarak jauh **OTA Android (EAS Update)** dan **Desktop Signed OTA + Updater** telah **100% tuntas**.
+- **File yang Diperbarui pada Sesi Terakhir:**
+  - `mobile/src/components/modals.tsx`: Menghapus `KeyboardProvider` bersarang dan `KeyboardAvoidingView` ber-`automaticOffset` di dalam `<Modal>`, menambahkan `navigationBarTranslucent`, `ModalKeyboardScrollSpacer` berbasis UI-thread (`useKeyboardContext`), serta penutupan IME bersih saat modal keluar.
+  - `mobile/App.tsx`: Mengunci `useResizeMode()` satu kali di level root `ChatPadMobileWorkspace`, mengisolasi padding keyboard antara layar App Lock, Daftar Kontak (`ListFooterComponent` spacer + `keyboardDismissMode="on-drag"`), dan layar Chat (`anyModalOpen` guard).
+  - `PROJECT_STATE.md`: Mencatat perbaikan keyboard Android, publikasi OTA channel `apk`, serta ukuran final artefak `.apk` (`96.43 MB`) dan `.exe` (`79.67 MB` / `79.27 MB`).
+- **Migrasi Database / Variabel `.env`:** Tidak ada perubahan migrasi SQL atau kunci `.env` pada sesi ini.
+- **Langkah Selanjutnya (Jika Ada Pengembangan Baru):**
+  - Gunakan `npm run ota:mobile -- --message "..."` untuk pembaruan JS/UI Android tanpa build ulang `.apk`, dan `npm run ota:desktop -- "..."` untuk pembaruan UI Desktop tanpa build ulang `.exe`.
+
+Seluruh spesifikasi Fase 1 hingga Fase 4, revisi kartu Multi-Item To-Do ala Poll WhatsApp, revisi animasi & perbaikan penuh keyboard Android, serta sistem pembaruan jarak jauh **OTA Android (EAS Update)** dan **Desktop Signed OTA + Updater** telah **100% tuntas**.

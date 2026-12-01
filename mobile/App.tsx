@@ -64,8 +64,9 @@ import {
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 import {
-  KeyboardAvoidingView,
   KeyboardProvider,
+  useKeyboardContext,
+  useResizeMode,
 } from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
@@ -82,6 +83,7 @@ import Animated, {
 import {
   SafeAreaProvider,
   SafeAreaView,
+  useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import {
@@ -261,8 +263,11 @@ function ChatPadSplashLoader({
 }
 
 function ChatPadMobileWorkspace() {
+  useResizeMode();
   const { palette, toggleTheme } = useChatPadTheme();
   const { width: windowWidth } = useWindowDimensions();
+  const safeInsets = useSafeAreaInsets();
+  const { reanimated: keyboardAnim } = useKeyboardContext();
   const reducedMotion = useAppReducedMotion();
 
   // Security states
@@ -339,19 +344,28 @@ function ChatPadMobileWorkspace() {
     'Memeriksa brankas keamanan...',
   );
 
+  const anyModalOpen = Boolean(
+    todoModalState.open ||
+      contactModalState.open ||
+      securityModalOpen ||
+      deletingContact ||
+      contextMenuMsg ||
+      forwardingMessage,
+  );
+
   const flatListRef = useRef<FlatList<LocalMessage> | null>(null);
   const composerInputRef = useRef<ComponentRef<typeof TextInput> | null>(null);
 
   useEffect(() => {
     const sub = Keyboard.addListener('keyboardDidShow', () => {
-      if (screen === 'chat') {
+      if (screen === 'chat' && !anyModalOpen && !appLocked) {
         setTimeout(() => {
           flatListRef.current?.scrollToEnd({ animated: true });
         }, 60);
       }
     });
     return () => sub.remove();
-  }, [screen]);
+  }, [anyModalOpen, appLocked, screen]);
 
   // Smooth UI-thread screen transition helper
   const navigateToScreen = useCallback(
@@ -501,6 +515,33 @@ function ChatPadMobileWorkspace() {
             : interpolate(p, [0, 1], [windowWidth, 0], Extrapolation.CLAMP),
         },
       ],
+    };
+  });
+
+  const appLockKeyboardStyle = useAnimatedStyle(() => {
+    const kbHeight = Math.max(0, -keyboardAnim.height.value);
+    return {
+      paddingBottom: Math.max(0, kbHeight - safeInsets.bottom),
+    };
+  });
+
+  const contactsKeyboardSpacerStyle = useAnimatedStyle(() => {
+    if (screen !== 'contacts' || anyModalOpen) {
+      return { height: 0 };
+    }
+    const kbHeight = Math.max(0, -keyboardAnim.height.value);
+    return {
+      height: Math.max(0, kbHeight - safeInsets.bottom),
+    };
+  });
+
+  const chatKeyboardPaddingStyle = useAnimatedStyle(() => {
+    if (screen !== 'chat' || anyModalOpen) {
+      return { paddingBottom: 0 };
+    }
+    const kbHeight = Math.max(0, -keyboardAnim.height.value);
+    return {
+      paddingBottom: Math.max(0, kbHeight - safeInsets.bottom),
     };
   });
 
@@ -875,14 +916,10 @@ function ChatPadMobileWorkspace() {
           </InteractiveButton>
         </View>
 
-        <KeyboardAvoidingView
-          behavior="padding"
-          automaticOffset
-          style={styles.centeredScreen}
-        >
-            <View
-              style={[
-                styles.lockCard,
+        <Animated.View style={[styles.centeredScreen, appLockKeyboardStyle]}>
+          <View
+            style={[
+              styles.lockCard,
                 {
                   backgroundColor: palette.bgSurface,
                   borderColor: palette.borderDefault,
@@ -986,6 +1023,7 @@ function ChatPadMobileWorkspace() {
                       setAppPinError(check.error ?? 'Master PIN salah.');
                       return;
                     }
+                    Keyboard.dismiss();
                     setAppLocked(false);
                     setAppPinInput('');
                   })();
@@ -997,8 +1035,8 @@ function ChatPadMobileWorkspace() {
               >
                 <Text style={styles.unlockPrimaryBtnText}>Buka ChatPad</Text>
               </InteractiveButton>
-            </View>
-        </KeyboardAvoidingView>
+          </View>
+        </Animated.View>
       </SafeAreaView>
     );
   }
@@ -1216,7 +1254,11 @@ function ChatPadMobileWorkspace() {
             data={filteredContacts}
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             contentContainerStyle={styles.contactsListContent}
+            ListFooterComponent={
+              <Animated.View style={contactsKeyboardSpacerStyle} />
+            }
             ListEmptyComponent={
               <View style={styles.emptyBox}>
                 <Text style={{ fontSize: 13, color: palette.inkSecondary }}>
@@ -1319,10 +1361,8 @@ function ChatPadMobileWorkspace() {
               chatLayerAnimatedStyle,
             ]}
           >
-            <KeyboardAvoidingView
-              behavior="padding"
-              automaticOffset
-              style={styles.rootContainer}
+            <Animated.View
+              style={[styles.rootContainer, chatKeyboardPaddingStyle]}
             >
               {/* Active Room Header */}
               <View
@@ -2211,7 +2251,7 @@ function ChatPadMobileWorkspace() {
                   </View>
                 </>
               )}
-            </KeyboardAvoidingView>
+            </Animated.View>
           </Animated.View>
         </GestureDetector>
       </View>

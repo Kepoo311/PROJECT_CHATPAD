@@ -1326,62 +1326,113 @@ export function DeleteContactModal({
       onClose={onClose}
       palette={palette}
     >
-          <View style={styles.dialogHeaderRow}>
-            <Text style={[styles.dialogTitle, { color: palette.urgentInk }]}>
-              Hapus Kontak ({step}/2)
+      <View style={styles.dialogHeaderRow}>
+        <Text style={[styles.dialogTitle, { color: palette.urgentInk }]}>
+          Hapus Kontak ({step}/2)
+        </Text>
+        <InteractiveButton
+          isDark={palette.isDark}
+          onPress={onClose}
+          accessibilityLabel="Tutup konfirmasi hapus"
+          style={styles.smallIconTarget}
+        >
+          <X size={18} color={palette.inkSecondary} />
+        </InteractiveButton>
+      </View>
+
+      {step === 1 ? (
+        <View style={{ gap: 14 }}>
+          <Text
+            style={{
+              fontSize: 14,
+              color: palette.inkPrimary,
+              lineHeight: 20,
+            }}
+          >
+            Ruang {activeContact.icon} {activeContact.name} beserta seluruh
+            catatan dan daftar tugas di dalamnya akan dihapus permanen.
+          </Text>
+          {activeContact.is_locked ? (
+            <Text style={{ fontSize: 12, color: palette.urgentInk }}>
+              Kontak ini terkunci. Langkah berikutnya wajib verifikasi
+              Biometrik atau Master PIN.
             </Text>
-            <InteractiveButton
-              isDark={palette.isDark}
-              onPress={onClose}
-              accessibilityLabel="Tutup konfirmasi hapus"
-              style={styles.smallIconTarget}
-            >
-              <X size={18} color={palette.inkSecondary} />
-            </InteractiveButton>
+          ) : null}
+          <InteractiveButton
+            isDark={palette.isDark}
+            scaleTo={0.98}
+            onPress={() => setStep(2)}
+            style={[
+              styles.primaryFullBtn,
+              { backgroundColor: palette.urgentInk },
+            ]}
+          >
+            <Text style={styles.primaryFullBtnText}>
+              Lanjut ke Konfirmasi Akhir
+            </Text>
+          </InteractiveButton>
+        </View>
+      ) : (
+        <View style={{ gap: 12 }}>
+          <View style={{ gap: 4 }}>
+            <Text style={[styles.fieldLabel, { color: palette.inkPrimary }]}>
+              Ketik ulang nama kontak: {activeContact.name}
+            </Text>
+            <TextInput
+              value={typedName}
+              onChangeText={setTypedName}
+              placeholder={activeContact.name}
+              placeholderTextColor={palette.inkSecondary}
+              style={[
+                styles.boxedInput,
+                {
+                  backgroundColor: palette.bgCanvas,
+                  borderColor: palette.borderDefault,
+                  color: palette.inkPrimary,
+                },
+              ]}
+            />
           </View>
 
-          {step === 1 ? (
-            <View style={{ gap: 14 }}>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: palette.inkPrimary,
-                  lineHeight: 20,
-                }}
-              >
-                Ruang {activeContact.icon} {activeContact.name} beserta seluruh
-                catatan dan daftar tugas di dalamnya akan dihapus permanen.
-              </Text>
-              {activeContact.is_locked ? (
-                <Text style={{ fontSize: 12, color: palette.urgentInk }}>
-                  Kontak ini terkunci. Langkah berikutnya wajib verifikasi
-                  Biometrik atau Master PIN.
-                </Text>
+          {activeContact.is_locked && !verifiedBio ? (
+            <View style={{ gap: 8 }}>
+              {biometricAvailable ? (
+                <InteractiveButton
+                  isDark={palette.isDark}
+                  scaleTo={0.98}
+                  onPress={() => void handleBiometric()}
+                  style={[
+                    styles.secondaryFullBtn,
+                    {
+                      backgroundColor: palette.accentSoft,
+                      borderColor: palette.todoCardBorder,
+                    },
+                  ]}
+                >
+                  <Fingerprint size={18} color={palette.accentInk} />
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '700',
+                      color: palette.accentInk,
+                    }}
+                  >
+                    Verifikasi Biometrik
+                  </Text>
+                </InteractiveButton>
               ) : null}
-              <InteractiveButton
-                isDark={palette.isDark}
-                scaleTo={0.98}
-                onPress={() => setStep(2)}
-                style={[
-                  styles.primaryFullBtn,
-                  { backgroundColor: palette.urgentInk },
-                ]}
-              >
-                <Text style={styles.primaryFullBtnText}>
-                  Lanjut ke Konfirmasi Akhir
-                </Text>
-              </InteractiveButton>
-            </View>
-          ) : (
-            <View style={{ gap: 12 }}>
               <View style={{ gap: 4 }}>
-                <Text style={[styles.fieldLabel, { color: palette.inkPrimary }]}>
-                  Ketik ulang nama kontak: {activeContact.name}
+                <Text
+                  style={[styles.fieldLabel, { color: palette.inkPrimary }]}
+                >
+                  Master PIN
                 </Text>
                 <TextInput
-                  value={typedName}
-                  onChangeText={setTypedName}
-                  placeholder={activeContact.name}
+                  value={pin}
+                  onChangeText={setPin}
+                  secureTextEntry
+                  keyboardType="number-pad"
+                  placeholder="4-8 angka PIN"
                   placeholderTextColor={palette.inkSecondary}
                   style={[
                     styles.boxedInput,
@@ -1393,82 +1444,31 @@ export function DeleteContactModal({
                   ]}
                 />
               </View>
-
-              {activeContact.is_locked && !verifiedBio ? (
-                <View style={{ gap: 8 }}>
-                  {biometricAvailable ? (
-                    <InteractiveButton
-                      isDark={palette.isDark}
-                      scaleTo={0.98}
-                      onPress={() => void handleBiometric()}
-                      style={[
-                        styles.secondaryFullBtn,
-                        {
-                          backgroundColor: palette.accentSoft,
-                          borderColor: palette.todoCardBorder,
-                        },
-                      ]}
-                    >
-                      <Fingerprint size={18} color={palette.accentInk} />
-                      <Text
-                        style={{
-                          fontSize: 13,
-                          fontWeight: '700',
-                          color: palette.accentInk,
-                        }}
-                      >
-                        Verifikasi Biometrik
-                      </Text>
-                    </InteractiveButton>
-                  ) : null}
-                  <View style={{ gap: 4 }}>
-                    <Text
-                      style={[styles.fieldLabel, { color: palette.inkPrimary }]}
-                    >
-                      Master PIN
-                    </Text>
-                    <TextInput
-                      value={pin}
-                      onChangeText={setPin}
-                      secureTextEntry
-                      keyboardType="number-pad"
-                      placeholder="4-8 angka PIN"
-                      placeholderTextColor={palette.inkSecondary}
-                      style={[
-                        styles.boxedInput,
-                        {
-                          backgroundColor: palette.bgCanvas,
-                          borderColor: palette.borderDefault,
-                          color: palette.inkPrimary,
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-              ) : null}
-
-              {error ? (
-                <Text style={[styles.errorText, { color: palette.urgentInk }]}>
-                  {error}
-                </Text>
-              ) : null}
-
-              <InteractiveButton
-                disabled={busy}
-                isDark={palette.isDark}
-                scaleTo={0.98}
-                onPress={() => void handleFinalDelete()}
-                style={[
-                  styles.primaryFullBtn,
-                  { backgroundColor: palette.urgentInk },
-                ]}
-              >
-                <Text style={styles.primaryFullBtnText}>
-                  {busy ? 'Menghapus...' : 'Hapus Kontak Permanen'}
-                </Text>
-              </InteractiveButton>
             </View>
-          )}
+          ) : null}
+
+          {error ? (
+            <Text style={[styles.errorText, { color: palette.urgentInk }]}>
+              {error}
+            </Text>
+          ) : null}
+
+          <InteractiveButton
+            disabled={busy}
+            isDark={palette.isDark}
+            scaleTo={0.98}
+            onPress={() => void handleFinalDelete()}
+            style={[
+              styles.primaryFullBtn,
+              { backgroundColor: palette.urgentInk },
+            ]}
+          >
+            <Text style={styles.primaryFullBtnText}>
+              {busy ? 'Menghapus...' : 'Hapus Kontak Permanen'}
+            </Text>
+          </InteractiveButton>
+        </View>
+      )}
     </SmoothCenterDialogModal>
   );
 }

@@ -361,11 +361,11 @@ function ChatPadMobileWorkspace() {
           translateX: reducedMotion
             ? 0
             : interpolate(
-                p,
-                [0, 1],
-                [0, -windowWidth * 0.24],
-                Extrapolation.CLAMP,
-              ),
+              p,
+              [0, 1],
+              [0, -windowWidth * 0.24],
+              Extrapolation.CLAMP,
+            ),
         },
       ],
     };
@@ -474,7 +474,7 @@ function ChatPadMobileWorkspace() {
               setConnectionState('online');
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
     });
 
@@ -761,124 +761,124 @@ function ChatPadMobileWorkspace() {
               },
             ]}
           >
-          <View
-            style={[
-              styles.lockCard,
-              {
-                backgroundColor: palette.bgSurface,
-                borderColor: palette.borderDefault,
-              },
-            ]}
-          >
-            <View style={styles.lockCardHeader}>
-              <View
-                style={[
-                  styles.lockBadgeCircle,
-                  { backgroundColor: palette.accentSoft },
-                ]}
-              >
-                <Lock size={20} color={palette.accentInk} />
+            <View
+              style={[
+                styles.lockCard,
+                {
+                  backgroundColor: palette.bgSurface,
+                  borderColor: palette.borderDefault,
+                },
+              ]}
+            >
+              <View style={styles.lockCardHeader}>
+                <View
+                  style={[
+                    styles.lockBadgeCircle,
+                    { backgroundColor: palette.accentSoft },
+                  ]}
+                >
+                  <Lock size={20} color={palette.accentInk} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.lockTitle, { color: palette.inkPrimary }]}>
+                    ChatPad Terkunci
+                  </Text>
+                  <Text style={{ fontSize: 12, color: palette.inkSecondary }}>
+                    Verifikasi sidik jari / wajah atau Master PIN
+                  </Text>
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.lockTitle, { color: palette.inkPrimary }]}>
-                  ChatPad Terkunci
-                </Text>
-                <Text style={{ fontSize: 12, color: palette.inkSecondary }}>
-                  Verifikasi sidik jari / wajah atau Master PIN
-                </Text>
-              </View>
-            </View>
 
-            {securityStatus.biometricAvailable ? (
+              {securityStatus.biometricAvailable ? (
+                <InteractiveButton
+                  isDark={palette.isDark}
+                  scaleTo={0.98}
+                  onPress={() => {
+                    void (async () => {
+                      setAppPinError('');
+                      const res = await promptMobileBiometric(
+                        'Buka kunci aplikasi ChatPad',
+                      );
+                      if (res.ok) {
+                        setAppLocked(false);
+                        setAppPinInput('');
+                      } else {
+                        setAppPinError(res.error ?? 'Gunakan Master PIN.');
+                      }
+                    })();
+                  }}
+                  style={[
+                    styles.biometricBtn,
+                    {
+                      backgroundColor: palette.accentSoft,
+                      borderColor: palette.todoCardBorder,
+                    },
+                  ]}
+                >
+                  <Fingerprint size={18} color={palette.accentInk} />
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      fontWeight: '700',
+                      color: palette.accentInk,
+                    }}
+                  >
+                    Gunakan Biometrik
+                  </Text>
+                </InteractiveButton>
+              ) : null}
+
+              <View style={{ gap: 6 }}>
+                <Text style={[styles.inputLabel, { color: palette.inkPrimary }]}>
+                  Master PIN
+                </Text>
+                <TextInput
+                  value={appPinInput}
+                  onChangeText={setAppPinInput}
+                  secureTextEntry
+                  keyboardType="number-pad"
+                  placeholder="Masukkan 4-8 angka PIN"
+                  placeholderTextColor={palette.inkSecondary}
+                  style={[
+                    styles.pinInput,
+                    {
+                      backgroundColor: palette.bgCanvas,
+                      borderColor: palette.borderDefault,
+                      color: palette.inkPrimary,
+                    },
+                  ]}
+                />
+              </View>
+
+              {appPinError ? (
+                <Text style={{ fontSize: 12, color: palette.urgentInk }}>
+                  {appPinError}
+                </Text>
+              ) : null}
+
               <InteractiveButton
                 isDark={palette.isDark}
                 scaleTo={0.98}
                 onPress={() => {
                   void (async () => {
                     setAppPinError('');
-                    const res = await promptMobileBiometric(
-                      'Buka kunci aplikasi ChatPad',
-                    );
-                    if (res.ok) {
-                      setAppLocked(false);
-                      setAppPinInput('');
-                    } else {
-                      setAppPinError(res.error ?? 'Gunakan Master PIN.');
+                    const check = await verifyMobileMasterPin(appPinInput);
+                    if (!check.ok) {
+                      setAppPinError(check.error ?? 'Master PIN salah.');
+                      return;
                     }
+                    setAppLocked(false);
+                    setAppPinInput('');
                   })();
                 }}
                 style={[
-                  styles.biometricBtn,
-                  {
-                    backgroundColor: palette.accentSoft,
-                    borderColor: palette.todoCardBorder,
-                  },
+                  styles.unlockPrimaryBtn,
+                  { backgroundColor: palette.accentPrimary },
                 ]}
               >
-                <Fingerprint size={18} color={palette.accentInk} />
-                <Text
-                  style={{
-                    fontSize: 14,
-                    fontWeight: '700',
-                    color: palette.accentInk,
-                  }}
-                >
-                  Gunakan Biometrik
-                </Text>
+                <Text style={styles.unlockPrimaryBtnText}>Buka ChatPad</Text>
               </InteractiveButton>
-            ) : null}
-
-            <View style={{ gap: 6 }}>
-              <Text style={[styles.inputLabel, { color: palette.inkPrimary }]}>
-                Master PIN
-              </Text>
-              <TextInput
-                value={appPinInput}
-                onChangeText={setAppPinInput}
-                secureTextEntry
-                keyboardType="number-pad"
-                placeholder="Masukkan 4-8 angka PIN"
-                placeholderTextColor={palette.inkSecondary}
-                style={[
-                  styles.pinInput,
-                  {
-                    backgroundColor: palette.bgCanvas,
-                    borderColor: palette.borderDefault,
-                    color: palette.inkPrimary,
-                  },
-                ]}
-              />
             </View>
-
-            {appPinError ? (
-              <Text style={{ fontSize: 12, color: palette.urgentInk }}>
-                {appPinError}
-              </Text>
-            ) : null}
-
-            <InteractiveButton
-              isDark={palette.isDark}
-              scaleTo={0.98}
-              onPress={() => {
-                void (async () => {
-                  setAppPinError('');
-                  const check = await verifyMobileMasterPin(appPinInput);
-                  if (!check.ok) {
-                    setAppPinError(check.error ?? 'Master PIN salah.');
-                    return;
-                  }
-                  setAppLocked(false);
-                  setAppPinInput('');
-                })();
-              }}
-              style={[
-                styles.unlockPrimaryBtn,
-                { backgroundColor: palette.accentPrimary },
-              ]}
-            >
-              <Text style={styles.unlockPrimaryBtnText}>Buka ChatPad</Text>
-            </InteractiveButton>
-          </View>
           </KeyboardAvoidingView>
         </View>
       </SafeAreaView>
@@ -1829,7 +1829,7 @@ function ChatPadMobileWorkspace() {
                       contentInsetAdjustmentBehavior="automatic"
                       keyboardShouldPersistTaps="handled"
                       contentContainerStyle={styles.streamListContent}
-                      onScrollToIndexFailed={() => {}}
+                      onScrollToIndexFailed={() => { }}
                       ListEmptyComponent={
                         <View
                           style={[

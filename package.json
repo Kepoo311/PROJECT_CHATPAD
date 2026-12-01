@@ -1,0 +1,32 @@
+{
+  "name": "chatpad-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ChatPad: Real-time Cross-Platform Chat-Style Stream Notes (Windows Desktop & Android Mobile)",
+  "workspaces": [
+    "shared",
+    "desktop",
+    "mobile"
+  ],
+  "scripts": {
+    "db:push": "npx supabase db push --remote",
+    "db:types": "powershell -NoProfile -Command \"$t = npx supabase gen types --lang=typescript --schema public --remote; [System.IO.File]::WriteAllText((Join-Path $PWD 'shared/database.types.ts'), ($t -join [char]10) + [char]10, [System.Text.UTF8Encoding]::new($false))\"",
+    "typecheck:shared": "npm --workspace @chatpad/shared run typecheck",
+    "test:shared": "npm --workspace @chatpad/shared run test",
+    "dev:desktop": "npm --workspace @chatpad/desktop run dev",
+    "build:desktop": "npm --workspace @chatpad/desktop run build",
+    "dist:desktop": "npm --workspace @chatpad/desktop run dist:win",
+    "ota:desktop": "npm --workspace @chatpad/desktop run ota:publish",
+    "dev:mobile": "npm --workspace @chatpad/mobile run start",
+    "dev:mobile:clean": "npm --workspace @chatpad/mobile run start -- --clear",
+    "typecheck:mobile": "npm --workspace @chatpad/mobile run typecheck",
+    "build:mobile:apk": "npm --workspace @chatpad/mobile run build:apk",
+    "ota:mobile": "npm --workspace @chatpad/mobile run ota:apk",
+    "ota:mobile:prod": "npm --workspace @chatpad/mobile run ota:production"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "supabase": "^3.4.0",
+    "typescript": "^5.8.2"
+  }
+}

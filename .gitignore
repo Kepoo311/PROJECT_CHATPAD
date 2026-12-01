@@ -1,0 +1,64 @@
+# ============================================================================
+# ChatPad Monorepo .gitignore (Safe for Public GitHub Repository)
+# ============================================================================
+
+# 1. Dependencies
+node_modules/
+
+# 2. Environment variables & private keys (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# 3. Build outputs & packaged binaries
+dist/
+dist-electron/
+release/
+build/
+web-build/
+.expo/
+.bundle-verify/
+mobile/ios/
+mobile/android/
+mobile/.kotlin/
+mobile/.metro-health-check*
+mobile/expo-env.d.ts
+*.tsbuildinfo
+
+# 4. Supabase CLI local link metadata & temp state (contains pooler URLs / project ref)
+supabase/.temp/
+supabase/.branches/
+
+# 5. Signing certificates & store credentials (NEVER commit or upload)
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.crt
+*.cer
+*.pfx
+*.mobileprovision
+service-account*.json
+google-services*.json
+GoogleService-Info.plist
+
+# 6. Local AI / IDE assistant configs & scratch files
+.agents/
+.claude/
+.gemini/
+.vscode/
+.idea/
+AGENTS.md
+**/AGENTS.md
+**/CLAUDE.md
+
+# 7. OS & debug logs
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*

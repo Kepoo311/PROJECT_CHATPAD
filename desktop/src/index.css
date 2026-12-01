@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root,
+  [data-theme='light'] {
+    --bg-canvas: #f6f5f0;
+    --bg-sidebar: #efece4;
+    --bg-surface: #ffffff;
+    --bg-subtle: #e7e3d8;
+    --border-default: #d5d0c3;
+    --border-strong: #b8b1a1;
+    --ink-primary: #171a17;
+    --ink-secondary: #464e46;
+    --accent-primary: #14634a;
+    --accent-hover: #0e4d39;
+    --accent-soft: #dff0ea;
+    --accent-ink: #0c4130;
+    --accent-focus: #14634a;
+    --urgent-ink: #b42318;
+    --urgent-bg: #fef3f2;
+    --urgent-border: #fecdca;
+    --idea-ink: #854d00;
+    --idea-bg: #fff8eb;
+    --idea-border: #f5d08a;
+    --todo-card-bg: #e9f4ef;
+    --todo-card-border: #b5ddd0;
+    --todo-track-bg: #cbe4db;
+    --todo-fill-bg: #14634a;
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'],
+  html.dark,
+  body.dark,
+  .dark {
+    --bg-canvas: #121615;
+    --bg-sidebar: #161b19;
+    --bg-surface: #1b211f;
+    --bg-subtle: #232b28;
+    --border-default: #2c3633;
+    --border-strong: #3f4d48;
+    --ink-primary: #ecf0ee;
+    --ink-secondary: #a6b3ad;
+    --accent-primary: #16795b;
+    --accent-hover: #1d926e;
+    --accent-soft: #17382e;
+    --accent-ink: #8ce5c7;
+    --accent-focus: #3cc096;
+    --urgent-ink: #fda29b;
+    --urgent-bg: #351614;
+    --urgent-border: #7a271a;
+    --idea-ink: #f7c164;
+    --idea-bg: #30230d;
+    --idea-border: #694812;
+    --todo-card-bg: #133328;
+    --todo-card-border: #245846;
+    --todo-track-bg: #214b3c;
+    --todo-fill-bg: #2dc08f;
+    color-scheme: dark;
+    background-color: #121615;
+    color: #ecf0ee;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ink-secondary);
+    opacity: 0.78;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'Cascadia Mono', 'Consolas', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  button,
+  input,
+  textarea,
+  select {
+    color: var(--ink-primary);
+  }
+
+  button {
+    min-height: 44px;
+    min-width: 44px;
+    transition:
+      transform 110ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  input[type='checkbox'],
+  input[type='radio'],
+  [role='button'],
+  [role='tab'],
+  [role='switch'],
+  [role='checkbox'] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  textarea:disabled,
+  select:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

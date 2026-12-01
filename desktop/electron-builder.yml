@@ -1,0 +1,26 @@
+appId: com.chatpad.desktop
+productName: ChatPad
+electronVersion: 34.5.8
+electronDist: ../node_modules/electron/dist
+npmRebuild: false
+includeSubNodeModules: false
+directories:
+  output: release
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+win:
+  icon: resources/icon.ico
+  signAndEditExecutable: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

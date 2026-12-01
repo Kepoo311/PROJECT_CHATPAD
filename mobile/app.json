@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "ChatPad",
+    "slug": "chatpad-mobile",
+    "owner": "kepoxx",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0C1F3E"
+    },
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.chatpad.mobile",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Gunakan Face ID untuk membuka ruang catatan terkunci di ChatPad.",
+        "CADisableMinimumFrameDurationOnPhone": true
+      }
+    },
+    "android": {
+      "package": "com.chatpad.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0C1F3E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2817c780-986c-4a30-8f31-e3627e963029"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2817c780-986c-4a30-8f31-e3627e963029"
+    }
+  }
+}

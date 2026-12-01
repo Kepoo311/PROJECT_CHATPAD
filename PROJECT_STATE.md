@@ -181,7 +181,7 @@ Paket OTA hanya memperbarui bundle kode JS/UI di atas mesin native yang sudah te
 
 - **File yang Diperbarui pada Sesi Terakhir:**
   - `mobile/src/components/modals.tsx`: Menghapus `KeyboardProvider` bersarang dan `KeyboardAvoidingView` ber-`automaticOffset` di dalam `<Modal>`, menambahkan `navigationBarTranslucent`, `ModalKeyboardScrollSpacer` berbasis UI-thread (`useKeyboardContext`), serta penutupan IME bersih saat modal keluar.
-  - `mobile/App.tsx`: Mengunci `useResizeMode()` satu kali di level root `ChatPadMobileWorkspace`, mengisolasi padding keyboard antara layar App Lock, Daftar Kontak (`ListFooterComponent` spacer + `keyboardDismissMode="on-drag"`), dan layar Chat (`anyModalOpen` guard).
+  - `mobile/App.tsx`: Mengubah layar awal Android agar langsung menampilkan daftar semua kontak (`screen = 'contacts'`, `screenProgress = 0`), mengunci `useResizeMode()` satu kali di level root `ChatPadMobileWorkspace`, serta mengisolasi padding keyboard antara layar App Lock, Daftar Kontak (`ListFooterComponent` spacer + `keyboardDismissMode="on-drag"`), dan layar Chat (`anyModalOpen` guard).
   - `PROJECT_STATE.md`: Mencatat perbaikan keyboard Android, publikasi OTA channel `apk`, serta ukuran final artefak `.apk` (`96.43 MB`) dan `.exe` (`79.67 MB` / `79.27 MB`).
 - **Migrasi Database / Variabel `.env`:** Tidak ada perubahan migrasi SQL atau kunci `.env` pada sesi ini.
 - **Langkah Selanjutnya (Jika Ada Pengembangan Baru):**

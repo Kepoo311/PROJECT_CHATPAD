@@ -288,9 +288,9 @@ function ChatPadMobileWorkspace() {
   const [roomPinInput, setRoomPinInput] = useState('');
   const [roomPinError, setRoomPinError] = useState('');
 
-  // Navigation: Chat-First -> opens straight into Quick Inbox ('chat' -> progress = 1)
-  const [screen, setScreen] = useState<'chat' | 'contacts'>('chat');
-  const screenProgress = useSharedValue(1);
+  // Navigation: Opens into Contacts directory first ('contacts' -> progress = 0)
+  const [screen, setScreen] = useState<'chat' | 'contacts'>('contacts');
+  const screenProgress = useSharedValue(0);
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
 
   // Offline SQLite + Supabase Sync states
@@ -585,12 +585,11 @@ function ChatPadMobileWorkspace() {
 
       try {
         setBootStepText('Memuat database SQLite lokal...');
-        const quickInbox = await ensureMobileQuickInbox();
+        await ensureMobileQuickInbox();
         await reloadFromSqlite();
         setBootStepText('Menyiapkan ruang catatan...');
         await minSplashHold;
         if (mounted) {
-          setActiveContactId((prev) => prev ?? quickInbox.id);
           setInitialLoading(false);
           void SplashScreen.hideAsync().catch(() => undefined);
         }
@@ -672,12 +671,6 @@ function ChatPadMobileWorkspace() {
     () => contacts.find((c) => c.id === activeSummary?.id) ?? null,
     [contacts, activeSummary?.id],
   );
-
-  useEffect(() => {
-    if (!activeContactId && activeSummary) {
-      setActiveContactId(activeSummary.id);
-    }
-  }, [activeContactId, activeSummary]);
 
   // Screen capture protection whenever App Lock is shown OR viewing a locked room
   useLockedScreenCaptureGuard(
@@ -1267,7 +1260,9 @@ function ChatPadMobileWorkspace() {
               </View>
             }
             renderItem={({ item }) => {
-              const isSelected = item.id === activeSummary?.id;
+              const isSelected = Boolean(
+                activeContactId && item.id === activeContactId,
+              );
               const unlocked =
                 !item.is_locked || unlockedContactIds.has(item.id);
               const preview = unlocked
